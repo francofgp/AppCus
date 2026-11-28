@@ -131,6 +131,70 @@ export type Artefacto = {
 
 export type Ventilacion = { id: string; viviendaId: string; ambiente: string; tipo: string; medida: string }
 
+/** NAG-226: principal = riesgo inmediato; secundaria = con plazo; informativa = no cumple la norma actual, sin riesgo. */
+export type Gravedad = 'principal' | 'secundaria' | 'informativa'
+export type EstadoAnomalia = 'detectada' | 'avisada' | 'resuelta'
+
+export type Anomalia = {
+  id: string
+  viviendaId: string
+  trabajoId?: string
+  fecha: string
+  tipo: string
+  gravedad: Gravedad
+  ambiente: string
+  descripcion: string
+  accion: string
+  estado: EstadoAnomalia
+  avisadoA?: string
+  avisadoFecha?: string
+  plazoDias?: number
+  resueltaFecha?: string
+  pendiente?: boolean
+}
+
+/** Un lote que se dividió en varios, o varios que se unieron en uno. */
+export type EventoCatastro = {
+  id: string
+  tipo: 'subdivision' | 'unificacion'
+  fecha: string
+  origen: string[]
+  destino: string[]
+  nota?: string
+}
+
+/** Quién más puede ver la carpeta de una vivienda (adelanto: la regla real se decide después). */
+export type Acceso = {
+  id: string
+  viviendaId: string
+  nombre: string
+  personaId?: string
+  rol: 'propietario' | 'inmobiliaria' | 'gasista'
+  tipo: 'invitacion' | 'pedido' | 'traspaso'
+  estado: 'pendiente' | 'aprobado' | 'rechazado'
+  fecha: string
+}
+
+/** Lo que el propietario o la inmobiliaria le avisan al gasista desde su página. */
+export type Solicitud = {
+  id: string
+  viviendaId: string
+  deId: string
+  tipo: 'venta' | 'inquilino' | 'nota' | 'contacto'
+  texto: string
+  /** Para "vendí" o "inquilino nuevo": quién y desde cuándo. */
+  nombre?: string
+  desde?: string
+  fecha: string
+  estado: 'pendiente' | 'confirmada'
+}
+
+export type SistemaCanio = 'Epoxi' | 'Sigas' | 'Fusiogas' | 'Termofusión 3'
+
+export type TramoCalculo = { letra: string; largo: number; diametro: string; accesorios: Record<string, number> }
+
+export type Calculo = { id: string; titulo: string; trabajoId?: string; sistema: SistemaCanio; tramos: TramoCalculo[]; fecha: string }
+
 export type ItemPresupuesto = { desc: string; cant: number; unidad: string; precio: number; tipo: 'material' | 'mano' }
 
 export type EstadoPresupuesto = 'borrador' | 'enviado' | 'aceptado' | 'rechazado'

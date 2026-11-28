@@ -2,7 +2,8 @@ import { Link } from 'react-router'
 import { ArrowUpRight, Copy, LogOut, ShieldCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { YO } from '@/data/seed'
-import { salir, toast } from '@/state/actions'
+import { salir, setConMatricula, toast } from '@/state/actions'
+import { cn } from '@/lib/utils'
 import { useDemo } from '@/state/store'
 import { ScreenHeader } from '@/components/app/layout'
 import { matriculaTexto } from '@/lib/textos'
@@ -25,11 +26,45 @@ export function Perfil() {
           <div>
             <p className="font-display text-[24px]">{yo.nombre}</p>
             <p className="text-[14px] text-muted">Gasista · Villa María</p>
-            <Badge tone="gas" className="mt-1.5">
-              Matrícula en trámite (3ª categoría)
+            <Badge tone={s.conMatricula ? 'ok' : 'gas'} className="mt-1.5">
+              {s.conMatricula ? matriculaTexto(yo) : 'Matrícula en trámite (3ª categoría)'}
             </Badge>
           </div>
         </Card>
+
+        <div>
+          <p className="mb-1.5 px-1 text-[12px] font-extrabold tracking-[0.08em] text-muted uppercase">Ver la demo como</p>
+          <div role="radiogroup" aria-label="Matrícula" className="grid grid-cols-2 rounded-2xl bg-surface-2 p-1 text-[14px] font-bold">
+            {[
+              { v: false, label: 'Hoy' },
+              { v: true, label: 'Con matrícula (2027)' },
+            ].map(({ v, label }) => (
+              <button
+                key={label}
+                type="button"
+                role="radio"
+                aria-checked={s.conMatricula === v}
+                onClick={() => s.conMatricula !== v && setConMatricula(v)}
+                className={cn('h-10 cursor-pointer rounded-xl transition-colors', s.conMatricula === v ? 'bg-surface shadow-sm' : 'text-muted')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {s.conMatricula && (
+          <Card className="p-4">
+            <p className="flex items-center gap-2 text-[15px] font-bold">
+              <ShieldCheck className="size-5 text-ok" aria-hidden /> Tu matrícula
+            </p>
+            <p className="mt-1 text-[14px]">{matriculaTexto(yo)}</p>
+            <p className="mt-0.5 text-[12.5px] text-muted">Vence el 31 de marzo de 2028 · se renueva online. Firmás tus propios trabajos.</p>
+            <p className="mt-2 rounded-xl bg-surface-2 p-2.5 text-[12.5px] leading-snug text-grafito-3">
+              3ª categoría: solo viviendas unifamiliares, con un consumo total de hasta 5 m³/h. Para más, firma un matriculado de 2ª o 1ª.
+            </p>
+          </Card>
+        )}
 
         <div className="grid grid-cols-3 gap-2 text-center">
           {[
@@ -74,7 +109,7 @@ export function Perfil() {
           </Card>
         </section>
 
-        {firmante && (
+        {firmante && !s.conMatricula && (
           <section>
             <SectionTitle>Matriculado que te firma</SectionTitle>
             <Card className="flex items-center gap-3 p-3">

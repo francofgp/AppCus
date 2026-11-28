@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { ChevronRight, CloudUpload, FolderOpen, History, LogIn, Search, Share2, WifiOff } from 'lucide-react'
-import { entrar, setOffline } from '@/state/actions'
+import { entrar, setConMatricula, setOffline } from '@/state/actions'
 import { getState } from '@/state/store'
 import { cn } from '@/lib/utils'
 
@@ -18,8 +18,13 @@ const STEPS: Step[] = [
   { id: 'perfil', icon: Share2, title: 'Compartís tu perfil', text: 'Tus trabajos como un CV online, sin direcciones ni nombres de clientes.', to: '/perfil/cuscus', match: '/perfil' },
 ]
 
-const EXTRAS: { label: string; to: string }[] = [
-  { label: 'Presupuesto para imprimir', to: '/app/presupuesto/pr-1' },
+const EXTRAS: { label: string; to: string; run?: () => void }[] = [
+  { label: 'Mapa de trabajos', to: '/app/viviendas?vista=mapa' },
+  { label: 'Calculadora y pedido', to: '/app/calculadora?trabajo=t-m5' },
+  { label: 'Vista del propietario', to: '/propietario?como=propietario&v=v-mendoza' },
+  { label: 'Con matrícula (2027)', to: '/app/perfil', run: () => !getState().conMatricula && setConMatricula(true) },
+  { label: 'Anomalía con plazo vencido', to: '/app/vivienda/v-entrerios' },
+  { label: 'Lote subdividido', to: '/app/vivienda/v-catamarca2' },
   { label: 'Cargar un trabajo viejo', to: '/app/nuevo?vivienda=v-gpaz&viejo=1' },
   { label: 'Vivienda nueva con un link de Maps', to: '/app/vivienda/nueva' },
 ]
@@ -33,7 +38,7 @@ function useGo() {
   }
 }
 
-export function TourList({ compact, onNavigate, extras = true }: { compact?: boolean; onNavigate?: () => void; extras?: boolean }) {
+export function TourList({ compact, onNavigate, extras = true, maxExtras }: { compact?: boolean; onNavigate?: () => void; extras?: boolean; maxExtras?: number }) {
   const { pathname } = useLocation()
   const go = useGo()
   const activeIndex = STEPS.findIndex((s) => s.match && (pathname === s.match || pathname.startsWith(`${s.match}/`)))
@@ -74,7 +79,7 @@ export function TourList({ compact, onNavigate, extras = true }: { compact?: boo
       {extras && (
         <div className="flex flex-wrap items-center gap-1.5 px-3 tiny:hidden">
           <span className="text-[12px] font-semibold text-muted">Más para probar:</span>
-          {EXTRAS.map((x) => (
+          {EXTRAS.slice(0, maxExtras).map((x) => (
             <button
               key={x.label}
               type="button"

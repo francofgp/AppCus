@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { Camera, CheckCircle2, ChevronRight, Eye, Gauge, Monitor, Package, Plus, Receipt, Trash2 } from 'lucide-react'
+import { Calculator, Camera, CheckCircle2, ChevronRight, Eye, Gauge, Monitor, Package, Plus, Receipt, ShieldAlert, Trash2 } from 'lucide-react'
+import { AnomaliaBadges, AnomaliaSheet, NuevaAnomaliaSheet } from '@/components/bitacora/Anomalias'
 import { ROLES } from '@/data/catalogo'
 import type { PasoId } from '@/data/types'
 import { fmtFecha } from '@/lib/dates'
@@ -23,7 +24,10 @@ export function Trabajo() {
   const t = s.trabajos.find((x) => x.id === id)
   const [sheet, setSheet] = useState<'camara' | 'material' | 'prueba' | null>(null)
   const [paso, setPaso] = useState<PasoId | null>(null)
+  const [anomalia, setAnomalia] = useState<string | null>(null)
+  const [nuevaAnomalia, setNuevaAnomalia] = useState(false)
   if (!t) return <Navigate to="/app" replace />
+  const anomalias = s.anomalias.filter((a) => a.trabajoId === t.id)
   const v = vivienda(s, t.viviendaId)!
   const firmante = persona(s, t.firmanteId)
   const enEseMomento = vinculosEn(s.vinculos, t.viviendaId, t.fecha)
@@ -148,6 +152,44 @@ export function Trabajo() {
           ) : (
             <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-[14px] text-muted">Sin materiales cargados.</p>
           )}
+          {enCurso && (
+            <Link to={`/app/calculadora?trabajo=${t.id}`} className="mt-2 flex items-center gap-2 rounded-2xl bg-surface-2 px-3 py-2.5 text-[13.5px] font-semibold">
+              <Calculator className="size-4 shrink-0" aria-hidden />
+              <span className="flex-1">Calcular con tramos y accesorios, y armar el pedido</span>
+              <ChevronRight className="size-4 text-muted" aria-hidden />
+            </Link>
+          )}
+        </section>
+
+        <section>
+          <SectionTitle
+            action={
+              <button type="button" onClick={() => setNuevaAnomalia(true)} className="flex cursor-pointer items-center gap-1 text-[13px] font-bold text-danger underline-offset-2 hover:underline">
+                <ShieldAlert className="size-4" aria-hidden /> Registrar
+              </button>
+            }
+          >
+            Anomalías
+          </SectionTitle>
+          {anomalias.length ? (
+            <ul className="flex flex-col gap-2">
+              {anomalias.map((a) => (
+                <li key={a.id}>
+                  <button type="button" onClick={() => setAnomalia(a.id)} className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left press-card">
+                    <ShieldAlert className={cn('size-5 shrink-0', a.estado === 'resuelta' ? 'text-ok' : 'text-danger')} aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-bold">{a.tipo}</span>
+                      <span className="mt-1 flex flex-wrap gap-1.5">
+                        <AnomaliaBadges a={a} />
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-[14px] text-muted">Nada raro. Si encontrás algo (llama amarilla, ventilación tapada), registralo.</p>
+          )}
         </section>
 
         <section>
@@ -213,6 +255,8 @@ export function Trabajo() {
       <MaterialSheet trabajoId={t.id} open={sheet === 'material'} onClose={() => setSheet(null)} />
       <PruebaSheet trabajoId={t.id} open={sheet === 'prueba'} onClose={() => setSheet(null)} />
       <PasoSheet trabajoId={t.id} paso={paso} onClose={() => setPaso(null)} />
+      <AnomaliaSheet id={anomalia} onClose={() => setAnomalia(null)} />
+      <NuevaAnomaliaSheet viviendaId={t.viviendaId} trabajoId={t.id} ambiente={t.ambiente} open={nuevaAnomalia} onClose={() => setNuevaAnomalia(false)} />
     </Screen>
   )
 }

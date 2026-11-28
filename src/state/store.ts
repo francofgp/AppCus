@@ -1,6 +1,6 @@
 import { useRef, useSyncExternalStore } from 'react'
-import { PERSONAS, VINCULOS, VIVIENDAS, seedFotos, seedPresupuestos, seedTrabajos } from '@/data/seed'
-import type { Foto, Persona, Presupuesto, Trabajo, Vinculo, Vivienda } from '@/data/types'
+import { CATASTRO, PERSONAS, VINCULOS, VIVIENDAS, seedAccesos, seedAnomalias, seedCalculos, seedFotos, seedPresupuestos, seedSolicitudes, seedTrabajos } from '@/data/seed'
+import type { Acceso, Anomalia, Calculo, EventoCatastro, Foto, Persona, Presupuesto, Solicitud, Trabajo, Vinculo, Vivienda } from '@/data/types'
 import { today } from '@/lib/dates'
 
 /**
@@ -17,6 +17,13 @@ export type DemoState = {
   /** Interruptor "Sin señal" del celular. Lo que se carga sin señal queda `pendiente`. */
   offline: boolean
   syncing: boolean
+  /** Modo "Con matrícula (2027)": Cuscus pasa a firmar sus propios trabajos. */
+  conMatricula: boolean
+  anomalias: Anomalia[]
+  catastro: EventoCatastro[]
+  accesos: Acceso[]
+  solicitudes: Solicitud[]
+  calculos: Calculo[]
   personas: Persona[]
   viviendas: Vivienda[]
   vinculos: Vinculo[]
@@ -26,7 +33,7 @@ export type DemoState = {
 }
 
 const KEY = 'bitacora-demo'
-const VERSION = 1
+const VERSION = 2
 
 export function initialState(): DemoState {
   const hoy = today()
@@ -37,6 +44,12 @@ export function initialState(): DemoState {
     rol: 'gasista',
     offline: false,
     syncing: false,
+    conMatricula: false,
+    anomalias: seedAnomalias(),
+    catastro: CATASTRO,
+    accesos: seedAccesos(hoy),
+    solicitudes: seedSolicitudes(hoy),
+    calculos: seedCalculos(hoy),
     personas: PERSONAS,
     viviendas: VIVIENDAS,
     vinculos: VINCULOS,

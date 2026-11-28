@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router'
-import { Globe, Monitor, RotateCcw, Smartphone, UserRound, X } from 'lucide-react'
+import { Globe, Home, Monitor, RotateCcw, Smartphone, UserRound, X } from 'lucide-react'
 import { resetDemo } from '@/state/actions'
 import { cn } from '@/lib/utils'
 import { TourList } from './tour'
@@ -11,6 +11,7 @@ const VISTAS = [
   { to: '/app', icon: Smartphone, label: 'Celular', text: 'La app en la obra: viviendas, trabajos, fotos y sin señal.' },
   { to: '/escritorio', icon: Monitor, label: 'PC', text: 'La misma cuenta en la compu: plano, carpeta para Ecogas, impresión.' },
   { to: '/perfil/cuscus', icon: UserRound, label: 'Perfil público', text: 'Lo que ve un cliente cuando le compartís el link.' },
+  { to: '/propietario', icon: Home, label: 'Propietario', text: 'La página simple del dueño o la inmobiliaria: solo mirar y avisar cambios.' },
 ] as const
 
 /**

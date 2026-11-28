@@ -1,4 +1,26 @@
-import type { EstadoPaso, EstadoPresupuesto, Etapa, PasoId, Respaldo, Rol, TipoTrabajo, TipoVivienda } from './types'
+import type { EstadoAnomalia, EstadoPaso, EstadoPresupuesto, Etapa, Gravedad, PasoId, Respaldo, Rol, SistemaCanio, TipoTrabajo, TipoVivienda } from './types'
+
+export const TIPOS_ANOMALIA = ['Pérdida', 'Ventilación', 'Conducto', 'Llama amarilla o tiznado', 'Artefacto mal ubicado', 'Modificación de terceros', 'Otra']
+
+export const GRAVEDADES: Record<Gravedad, { label: string; texto: string }> = {
+  principal: { label: 'Principal', texto: 'Riesgo inmediato: se elimina en el acto (clausura, precinto o corte).' },
+  secundaria: { label: 'Secundaria', texto: 'Sin riesgo inmediato: se regulariza en un plazo.' },
+  informativa: { label: 'Informativa', texto: 'No cumple la norma actual, pero no es peligrosa.' },
+}
+
+export const ACCIONES_ANOMALIA = ['Clausuré el artefacto', 'Precinté la conexión', 'Pedí el corte a Ecogas', 'Solo aviso']
+
+export const ESTADOS_ANOMALIA: Record<EstadoAnomalia, string> = { detectada: 'Detectada', avisada: 'Avisada al cliente', resuelta: 'Resuelta' }
+
+/** Diámetros de ejemplo por sistema (los usuales en una vivienda). */
+export const SISTEMAS: Record<SistemaCanio, { diametros: string[]; aDefinir?: boolean }> = {
+  Epoxi: { diametros: ['1/2"', '3/4"', '1"'] },
+  Sigas: { diametros: ['20 mm', '25 mm', '32 mm'] },
+  Fusiogas: { diametros: ['20 mm', '25 mm', '32 mm'] },
+  'Termofusión 3': { diametros: ['20 mm', '25 mm', '32 mm'], aDefinir: true },
+}
+
+export const ACCESORIOS = ['Codo 90°', 'Codo 45°', 'Te', 'Cupla', 'Unión', 'Llave de paso', 'Transición a rosca']
 
 export const TIPOS_TRABAJO: Record<TipoTrabajo, { label: string; corto: string; tramite: boolean }> = {
   instalacion: { label: 'Instalación nueva', corto: 'Instalación', tramite: true },
@@ -9,6 +31,9 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, { label: string; corto: string; 
   artefacto: { label: 'Conexión o cambio de artefacto', corto: 'Artefacto', tramite: false },
   terceros: { label: 'Intervención de terceros', corto: 'De terceros', tramite: false },
 }
+
+/** Rubros: por ahora solo gas; el resto queda planeado. */
+export const RUBROS_PROXIMOS = ['Electricidad', 'Agua', 'Cloacas']
 
 export const TIPOS_VIVIENDA: Record<TipoVivienda, string> = {
   casa: 'Casa',

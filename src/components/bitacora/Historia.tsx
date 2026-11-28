@@ -1,12 +1,14 @@
 import { Link } from 'react-router'
-import { ChevronRight, KeyRound } from 'lucide-react'
+import { ChevronRight, KeyRound, LandPlot, ShieldAlert } from 'lucide-react'
 import { ROLES } from '@/data/catalogo'
+import type { Anomalia, EventoCatastro } from '@/data/types'
 import { fmtFecha, year } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import { useDemo } from '@/state/store'
-import { conRol, historia, persona, vinculosEn, type EventoHistoria } from '@/state/selectors'
+import { conRol, historia, loteOriginal, persona, textoCatastro, vinculosEn, vivienda, type EventoHistoria } from '@/state/selectors'
 import { quienHizo, tipoLabel } from '@/lib/textos'
 import { PendienteBadge, RespaldoBadge, TipoIcon, TramiteResumen } from './common'
+import { AnomaliaBadges } from './Anomalias'
 import { Badge } from '@/components/ui/primitives'
 
 function EventoVinculo({ ev }: { ev: Extract<EventoHistoria, { kind: 'vinculo' }> }) {
@@ -95,21 +97,103 @@ function EventoTrabajo({ ev, href, onOpen }: { ev: Extract<EventoHistoria, { kin
   )
 }
 
-/** Línea de tiempo de la vivienda: trabajos y cambios de dueño, agrupados por año. */
-export function Historia({ viviendaId, hrefTrabajo, onOpenTrabajo, className }: { viviendaId: string; hrefTrabajo?: (id: string) => string; onOpenTrabajo?: (id: string) => void; className?: string }) {
-  const eventos = useDemo((s) => historia(s, viviendaId))
+function EventoAnomalia({ a, onOpen }: { a: Anomalia; onOpen?: (id: string) => void }) {
   return (
-    <ol className={cn('relative flex flex-col gap-2', className)} aria-label="Historia de la vivienda">
-      {eventos.map((ev, i) => {
-        const y = year(ev.fecha)
-        const header = i === 0 || y !== year(eventos[i - 1].fecha)
-        return (
-          <li key={ev.kind === 'trabajo' ? ev.trabajo.id : `${ev.vinculo.id}-${ev.inicio}`}>
-            {header && <p className="mt-2 mb-1 px-1 font-display text-[22px] text-grafito/80 tabular first:mt-0">{y}</p>}
-            {ev.kind === 'trabajo' ? <EventoTrabajo ev={ev} href={hrefTrabajo?.(ev.trabajo.id)} onOpen={onOpenTrabajo} /> : <EventoVinculo ev={ev} />}
-          </li>
-        )
-      })}
-    </ol>
+    <button
+      type="button"
+      onClick={() => onOpen?.(a.id)}
+      className={cn('flex w-full cursor-pointer gap-3 rounded-2xl border p-3 text-left press-card', a.estado === 'resuelta' ? 'border-line bg-surface' : 'border-danger/30 bg-danger-soft/50')}
+    >
+      <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', a.estado === 'resuelta' ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger')}>
+        <ShieldAlert className="size-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] leading-snug font-bold">Anomalía: {a.tipo}</span>
+        <span className="mt-0.5 block text-[12.5px] text-muted">
+          {a.ambiente} · {fmtFecha(a.fecha)}
+        </span>
+        <span className="mt-2 flex flex-wrap gap-1.5">
+          <AnomaliaBadges a={a} />
+        </span>
+      </span>
+    </button>
+  )
+}
+
+function EventoCatastroRow({ e, hrefVivienda, viviendaId }: { e: EventoCatastro; hrefVivienda?: (id: string) => string; viviendaId: string }) {
+  const s = useDemo((st) => st)
+  const otra = [...e.origen, ...e.destino].find((id) => id !== viviendaId)
+  return (
+    <div className="flex items-center gap-3 py-2 pl-1">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-grafito-3/40 bg-surface text-grafito-3">
+        <LandPlot className="size-4" aria-hidden />
+      </span>
+      <p className="flex-1 text-[13px] leading-snug text-grafito-3">
+        <span className="font-semibold text-fg">{textoCatastro(s, e)}</span>
+        <span className="block text-muted">
+          {fmtFecha(e.fecha)}
+          {otra && hrefVivienda && (
+            <>
+              {' · '}
+              <Link to={hrefVivienda(otra)} className="font-semibold text-fg underline underline-offset-2">
+                Ver {vivienda(s, otra)?.direccion}
+              </Link>
+            </>
+          )}
+        </span>
+      </p>
+    </div>
+  )
+}
+
+const eventoKey = (ev: EventoHistoria) =>
+  ev.kind === 'trabajo' ? ev.trabajo.id : ev.kind === 'anomalia' ? ev.anomalia.id : ev.kind === 'catastro' ? ev.evento.id : `${ev.vinculo.id}-${ev.inicio}`
+
+/** Línea de tiempo de la vivienda: trabajos, anomalías, lotes y cambios de dueño, agrupados por año. */
+export function Historia({
+  viviendaId,
+  hrefTrabajo,
+  onOpenTrabajo,
+  onOpenAnomalia,
+  hrefVivienda,
+  className,
+}: {
+  viviendaId: string
+  hrefTrabajo?: (id: string) => string
+  onOpenTrabajo?: (id: string) => void
+  onOpenAnomalia?: (id: string) => void
+  hrefVivienda?: (id: string) => string
+  className?: string
+}) {
+  const eventos = useDemo((s) => historia(s, viviendaId))
+  const original = useDemo((s) => loteOriginal(s, viviendaId))
+  return (
+    <div className={className}>
+      <ol className="relative flex flex-col gap-2" aria-label="Historia de la vivienda">
+        {eventos.map((ev, i) => {
+          const y = year(ev.fecha)
+          const header = i === 0 || y !== year(eventos[i - 1].fecha)
+          return (
+            <li key={eventoKey(ev)}>
+              {header && <p className="mt-2 mb-1 px-1 font-display text-[22px] text-grafito/80 tabular first:mt-0">{y}</p>}
+              {ev.kind === 'trabajo' && <EventoTrabajo ev={ev} href={hrefTrabajo?.(ev.trabajo.id)} onOpen={onOpenTrabajo} />}
+              {ev.kind === 'vinculo' && <EventoVinculo ev={ev} />}
+              {ev.kind === 'anomalia' && <EventoAnomalia a={ev.anomalia} onOpen={onOpenAnomalia} />}
+              {ev.kind === 'catastro' && <EventoCatastroRow e={ev.evento} viviendaId={viviendaId} hrefVivienda={hrefVivienda} />}
+            </li>
+          )
+        })}
+      </ol>
+      {original?.vivienda && (
+        <p className="mt-4 rounded-2xl border border-dashed border-line px-3 py-3 text-[13.5px] leading-snug text-grafito-3">
+          Antes de {year(original.evento.fecha)}, este terreno era parte de <b className="text-fg">{original.vivienda.direccion}</b>. Lo que se hizo ahí antes de la subdivisión también es historia de este lote.
+          {hrefVivienda && (
+            <Link to={hrefVivienda(original.vivienda.id)} className="mt-1 block font-bold text-fg underline underline-offset-2">
+              Ver la historia del lote original
+            </Link>
+          )}
+        </p>
+      )}
+    </div>
   )
 }

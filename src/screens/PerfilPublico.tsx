@@ -52,10 +52,18 @@ export function PerfilPublico() {
                   <MapPin className="size-4" aria-hidden /> {[...barrios].join(' y ')}, Córdoba
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Badge tone="gas">Matrícula de Ecogas en trámite (3ª categoría)</Badge>
-                  <Badge className="bg-white/10 text-white">
-                    <BadgeCheck className="size-3.5" aria-hidden /> Trabajos con trámite firmados por un matriculado
-                  </Badge>
+                  {yo.matricula ? (
+                    <Badge tone="gas">
+                      <BadgeCheck className="size-3.5" aria-hidden /> Matriculado Ecogas N° {yo.matricula.numero} · {yo.matricula.categoria}ª categoría
+                    </Badge>
+                  ) : (
+                    <>
+                      <Badge tone="gas">Matrícula de Ecogas en trámite (3ª categoría)</Badge>
+                      <Badge className="bg-white/10 text-white">
+                        <BadgeCheck className="size-3.5" aria-hidden /> Trabajos con trámite firmados por un matriculado
+                      </Badge>
+                    </>
+                  )}
                 </div>
               </div>
               <a href={`tel:${yo.telefono?.replace(/\D/g, '')}`} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-gas px-5 text-[15px] font-bold text-grafito">

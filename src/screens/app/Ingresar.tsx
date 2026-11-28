@@ -29,7 +29,9 @@ export function Ingresar() {
   }
   const registrar = () => {
     if (rol !== 'gasista') {
-      toast('La vista del propietario y la inmobiliaria llega en la próxima tanda. Entrás como Cuscus.')
+      toast(rol === 'propietario' ? 'Entrás como Marta Giménez, propietaria de ejemplo' : 'Entrás como Inmobiliaria Puente Andino, de ejemplo')
+      navigate(`/propietario?como=${rol}`)
+      return
     }
     comoCuscus()
   }

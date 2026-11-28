@@ -1,7 +1,9 @@
-import type { EstadoPaso, EstadoPresupuesto, Foto, ItemPresupuesto, Item, PasoId, Presupuesto, Prueba, Rol, Trabajo, Vivienda } from '@/data/types'
+import type { Acceso, Anomalia, Calculo, EstadoPaso, EstadoPresupuesto, Foto, ItemPresupuesto, Item, PasoId, Presupuesto, Prueba, Rol, Solicitud, Trabajo, Vivienda } from '@/data/types'
+import { MATRICULA_2027, YO } from '@/data/seed'
 import { today } from '@/lib/dates'
 import { uid } from '@/lib/utils'
 import { getState, initialState, setState, type RolDemo } from './store'
+import { totalesCalculo } from './selectors'
 
 /** Los avisos (toasts) se muestran en la pantalla que esté abierta. */
 export const toast = (text: string, tone: 'ok' | 'info' = 'info') => window.dispatchEvent(new CustomEvent('bitacora:toast', { detail: { text, tone } }))
@@ -28,7 +30,7 @@ export function setOffline(value: boolean) {
     return
   }
   const s = getState()
-  const n = s.trabajos.filter((t) => t.pendiente).length + s.fotos.filter((f) => f.pendiente).length + s.viviendas.filter((v) => v.pendiente).length
+  const n = s.trabajos.filter((t) => t.pendiente).length + s.fotos.filter((f) => f.pendiente).length + s.viviendas.filter((v) => v.pendiente).length + s.anomalias.filter((a) => a.pendiente).length
   if (!n) return
   setState((st) => ({ ...st, syncing: true }))
   syncTimer = setTimeout(() => {
@@ -38,6 +40,7 @@ export function setOffline(value: boolean) {
       trabajos: st.trabajos.map((t) => (t.pendiente ? { ...t, pendiente: false } : t)),
       fotos: st.fotos.map((f) => (f.pendiente ? { ...f, pendiente: false } : f)),
       viviendas: st.viviendas.map((v) => (v.pendiente ? { ...v, pendiente: false } : v)),
+      anomalias: st.anomalias.map((a) => (a.pendiente ? { ...a, pendiente: false } : a)),
     }))
     toast(n === 1 ? 'Volvió la señal: se subió 1 cambio' : `Volvió la señal: se subieron ${n} cambios`, 'ok')
   }, 1500)
@@ -125,4 +128,84 @@ const updatePresupuesto = (id: string, fn: (p: Presupuesto) => Presupuesto) => s
 export const agregarItem = (id: string, item: ItemPresupuesto) => updatePresupuesto(id, (p) => ({ ...p, items: [...p.items, item] }))
 export const cambiarCantidad = (id: string, index: number, cant: number) =>
   updatePresupuesto(id, (p) => ({ ...p, items: cant <= 0 ? p.items.filter((_, i) => i !== index) : p.items.map((it, i) => (i === index ? { ...it, cant } : it)) }))
+/** Modo "Con matrícula (2027)": Cuscus tiene su matrícula de 3ª categoría y firma sus trabajos. */
+export function setConMatricula(value: boolean) {
+  const { vence: _vence, ...matricula } = MATRICULA_2027
+  setState((s) => ({
+    ...s,
+    conMatricula: value,
+    personas: s.personas.map((p) => (p.id === YO ? { ...p, matricula: value ? matricula : undefined } : p)),
+  }))
+  toast(value ? 'Modo 2027: Cuscus con matrícula de 3ª categoría' : 'Modo hoy: matrícula en trámite', 'ok')
+}
+
+export function crearAnomalia(data: Omit<Anomalia, 'id' | 'estado' | 'pendiente'>) {
+  setState((s) => ({ ...s, anomalias: [{ ...data, id: uid('an'), estado: 'detectada', pendiente: offline() }, ...s.anomalias] }))
+}
+
+const updateAnomalia = (id: string, fn: (a: Anomalia) => Anomalia) =>
+  setState((s) => ({ ...s, anomalias: s.anomalias.map((a) => (a.id === id ? { ...fn(a), pendiente: a.pendiente || offline() } : a)) }))
+
+export const avisarAnomalia = (id: string, personaId: string) => updateAnomalia(id, (a) => ({ ...a, estado: 'avisada', avisadoA: personaId, avisadoFecha: today() }))
+export const resolverAnomalia = (id: string) => updateAnomalia(id, (a) => ({ ...a, estado: 'resuelta', resueltaFecha: today() }))
+
+/** Subdivisión: del lote sale uno nuevo (se crea la vivienda). Unificación: otra vivienda se une a esta. */
+export function registrarCatastro(tipo: 'subdivision' | 'unificacion', viviendaId: string, fecha: string, otra: { direccion?: string; viviendaId?: string }) {
+  const s = getState()
+  const v = s.viviendas.find((x) => x.id === viviendaId)!
+  let otraId = otra.viviendaId
+  if (tipo === 'subdivision') {
+    otraId = crearVivienda({ direccion: otra.direccion!, localidad: v.localidad, barrio: v.barrio, tipo: 'casa', gps: { lat: v.gps.lat - 0.0003, lng: v.gps.lng - 0.0004 } })
+  }
+  if (!otraId) return
+  const evento = tipo === 'subdivision' ? { origen: [viviendaId], destino: [viviendaId, otraId] } : { origen: [viviendaId, otraId], destino: [viviendaId] }
+  setState((st) => ({ ...st, catastro: [...st.catastro, { id: uid('c'), tipo, fecha, ...evento }] }))
+  return otraId
+}
+
+export function invitar(viviendaId: string, nombre: string, rol: Acceso['rol']) {
+  setState((s) => ({ ...s, accesos: [...s.accesos, { id: uid('ac'), viviendaId, nombre, rol, tipo: 'invitacion', estado: 'aprobado', fecha: today() }] }))
+}
+
+/** Pasar la carpeta a otro gasista: queda esperando que el dueño lo apruebe. */
+export function pedirTraspaso(viviendaId: string, nombre: string) {
+  setState((s) => ({ ...s, accesos: [...s.accesos, { id: uid('ac'), viviendaId, nombre, rol: 'gasista', tipo: 'traspaso', estado: 'pendiente', fecha: today() }] }))
+}
+
+export const resolverAcceso = (id: string, aprobado: boolean) =>
+  setState((s) => ({ ...s, accesos: s.accesos.map((a) => (a.id === id ? { ...a, estado: aprobado ? 'aprobado' : 'rechazado' } : a)) }))
+
+export function crearSolicitud(data: Omit<Solicitud, 'id' | 'fecha' | 'estado'>) {
+  setState((s) => ({ ...s, solicitudes: [{ ...data, id: uid('so'), fecha: today(), estado: 'pendiente' }, ...s.solicitudes] }))
+}
+
+/** El gasista confirma lo que avisó el propietario. Si es una venta o un inquilino nuevo, se registra el cambio. */
+export function confirmarSolicitud(id: string) {
+  const so = getState().solicitudes.find((x) => x.id === id)
+  if (!so) return
+  if ((so.tipo === 'venta' || so.tipo === 'inquilino') && so.nombre) {
+    cambiarVinculo(so.viviendaId, so.tipo === 'venta' ? 'propietario' : 'inquilino', so.nombre, so.desde ?? so.fecha, 'Lo avisó el propietario')
+  }
+  setState((s) => ({ ...s, solicitudes: s.solicitudes.map((x) => (x.id === id ? { ...x, estado: 'confirmada' } : x)) }))
+}
+
+export const actualizarTelefono = (personaId: string, telefono: string) =>
+  setState((s) => ({ ...s, personas: s.personas.map((p) => (p.id === personaId ? { ...p, telefono } : p)) }))
+
+export function crearCalculo(data: Pick<Calculo, 'titulo' | 'sistema'> & { trabajoId?: string }) {
+  const id = uid('calc')
+  setState((s) => ({ ...s, calculos: [{ ...data, id, fecha: today(), tramos: [{ letra: 'A', largo: 0, diametro: '20 mm', accesorios: {} }] }, ...s.calculos] }))
+  return id
+}
+
+export const updateCalculo = (id: string, fn: (c: Calculo) => Calculo) => setState((s) => ({ ...s, calculos: s.calculos.map((c) => (c.id === id ? fn(c) : c)) }))
+
+/** Pasa la lista de materiales del cálculo al trabajo. */
+export function cargarCalculoEnTrabajo(calcId: string, trabajoId: string) {
+  const c = getState().calculos.find((x) => x.id === calcId)
+  if (!c) return
+  const { canios, accesorios } = totalesCalculo(c)
+  updateTrabajo(trabajoId, (t) => ({ ...t, materiales: [...canios, ...accesorios].map((i) => ({ desc: i.desc, cant: i.cant, unidad: i.unidad })) }))
+}
+
 export const cambiarEstadoPresupuesto = (id: string, estado: EstadoPresupuesto) => updatePresupuesto(id, (p) => ({ ...p, estado }))

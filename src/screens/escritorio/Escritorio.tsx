@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { FolderOpen, MapPinned, Printer, Search, Users } from 'lucide-react'
+import { FolderOpen, Map as MapIcon, MapPinned, Printer, Search, Users } from 'lucide-react'
+import { YO } from '@/data/seed'
+import { matriculaTexto } from '@/lib/textos'
+import { Mapa } from '@/components/bitacora/Mapa'
+import { CatastroPanel } from '@/components/bitacora/Catastro'
+import { AnomaliaSheet, AnomaliasAbiertas } from '@/components/bitacora/Anomalias'
 import { TIPOS_VIVIENDA } from '@/data/catalogo'
 import { fmtFecha } from '@/lib/dates'
 import { cn, mapsUrl } from '@/lib/utils'
@@ -86,11 +91,15 @@ export function Escritorio() {
   const [trabajo, setTrabajo] = useState<string | null>(null)
   const [personas, setPersonas] = useState(false)
   const [foto, setFoto] = useState<string | null>(null)
+  const [anomalia, setAnomalia] = useState<string | null>(null)
   const v = vivienda(s, params.get('v') ?? '') ?? s.viviendas[0]
   const carpeta = s.trabajos.find((t) => t.id === params.get('carpeta') && t.viviendaId === v.id)
+  const mapa = params.get('vista') === 'mapa'
+  const yo = persona(s, YO)!
   const list = buscarViviendas(s, q)
   const fotos = fotosDeVivienda(s, v.id).filter((f) => f.pin)
   const select = (id: string) => setParams({ v: id })
+  const hrefVivienda = (id: string) => `/escritorio?v=${id}`
 
   return (
     <div className="flex h-full bg-bg">
@@ -101,6 +110,14 @@ export function Escritorio() {
             <Search className="size-4 text-muted" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} className="h-full flex-1 bg-transparent text-[14px] outline-none" placeholder="Dirección o persona" aria-label="Buscar vivienda" />
           </label>
+          <button
+            type="button"
+            onClick={() => setParams(mapa ? { v: v.id } : { v: v.id, vista: 'mapa' })}
+            aria-pressed={mapa}
+            className={cn('mt-2 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-[13.5px] font-bold transition-colors', mapa ? 'bg-grafito text-white' : 'border border-line bg-surface hover:bg-surface-2')}
+          >
+            <MapIcon className="size-4" aria-hidden /> Mapa de trabajos
+          </button>
         </div>
         <nav aria-label="Viviendas" className="flex-1 overflow-y-auto p-2">
           {list.map((x) => {
@@ -133,10 +150,10 @@ export function Escritorio() {
           })}
         </nav>
         <div className="flex items-center gap-3 border-t border-line p-4">
-          <Avatar name="Cuscus" tone="dark" className="size-9" />
+          <Avatar name={yo.nombre} tone="dark" className="size-9" />
           <div className="text-[13px]">
-            <p className="font-bold">Cuscus</p>
-            <p className="text-muted">Gasista · matrícula en trámite</p>
+            <p className="font-bold">{yo.nombre}</p>
+            <p className="text-muted">{yo.matricula ? matriculaTexto(yo) : 'Gasista · matrícula en trámite'}</p>
           </div>
         </div>
       </aside>
@@ -153,7 +170,12 @@ export function Escritorio() {
               ))}
             </select>
           </label>
-          {carpeta ? (
+          {mapa ? (
+            <div className="flex h-[calc(100dvh-150px)] flex-col">
+              <h1 className="mb-3 font-display text-[30px]">Mapa de trabajos</h1>
+              <Mapa onSelect={select} className="min-h-0 flex-1" />
+            </div>
+          ) : carpeta ? (
             <Carpeta trabajo={carpeta} onBack={() => select(v.id)} />
           ) : (
             <>
@@ -179,6 +201,7 @@ export function Escritorio() {
                   </a>
                 </div>
               </div>
+              <AnomaliasAbiertas viviendaId={v.id} onOpen={setAnomalia} className="mt-4" />
 
               <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                 <div className="flex flex-col gap-6">
@@ -195,6 +218,7 @@ export function Escritorio() {
                     </Card>
                   )}
                   <FichaTecnica viviendaId={v.id} />
+                  <CatastroPanel viviendaId={v.id} hrefVivienda={hrefVivienda} />
                 </div>
                 <div className="flex flex-col gap-6">
                   <section>
@@ -203,7 +227,7 @@ export function Escritorio() {
                   </section>
                   <section>
                     <SectionTitle>Historia</SectionTitle>
-                    <Historia viviendaId={v.id} onOpenTrabajo={setTrabajo} />
+                    <Historia viviendaId={v.id} onOpenTrabajo={setTrabajo} onOpenAnomalia={setAnomalia} hrefVivienda={hrefVivienda} />
                   </section>
                 </div>
               </div>
@@ -224,6 +248,7 @@ export function Escritorio() {
         <Personas viviendaId={v.id} />
       </Drawer>
       <FotoViewer fotoId={foto} onClose={() => setFoto(null)} />
+      <AnomaliaSheet id={anomalia} onClose={() => setAnomalia(null)} />
     </div>
   )
 }

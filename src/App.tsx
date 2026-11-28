@@ -17,7 +17,10 @@ import { Presupuesto, Presupuestos } from '@/screens/app/Presupuestos'
 import { Perfil } from '@/screens/app/Perfil'
 import { Escritorio } from '@/screens/escritorio/Escritorio'
 import { PerfilPublico } from '@/screens/PerfilPublico'
-import { ImprimirPresupuesto, ImprimirVivienda } from '@/screens/Imprimir'
+import { ImprimirPedido, ImprimirPresupuesto, ImprimirVivienda } from '@/screens/Imprimir'
+import { Calculadora } from '@/screens/app/Calculadora'
+import { Avisos } from '@/screens/app/Avisos'
+import { Propietario } from '@/screens/Propietario'
 
 /** La PC: barra de la demo + capas montadas en la pantalla. */
 function Pc() {
@@ -60,11 +63,15 @@ const router = createBrowserRouter([
       { path: 'trabajo/:id', element: <Trabajo /> },
       { path: 'nuevo', element: <NuevoTrabajo /> },
       { path: 'presupuesto/:id', element: <Presupuesto /> },
+      { path: 'calculadora', element: <Calculadora /> },
+      { path: 'avisos', element: <Avisos /> },
     ],
   },
   { path: '/escritorio', element: <Pc /> },
   { path: '/perfil/:slug', element: <PerfilPublico /> },
+  { path: '/propietario', element: <Propietario /> },
   { path: '/imprimir/presupuesto/:id', element: <ImprimirPresupuesto /> },
+  { path: '/imprimir/pedido/:id', element: <ImprimirPedido /> },
   { path: '/imprimir/vivienda/:id', element: <ImprimirVivienda /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ])

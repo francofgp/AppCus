@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
-import { FileText, MapPinned, Plus } from 'lucide-react'
+import { FileText, MapPinned, Plus, Share2, ShieldAlert } from 'lucide-react'
+import { AnomaliaSheet, AnomaliasAbiertas, NuevaAnomaliaSheet } from '@/components/bitacora/Anomalias'
+import { CatastroPanel } from '@/components/bitacora/Catastro'
+import { CompartirSheet } from '@/components/bitacora/Compartir'
 import { TIPOS_VIVIENDA } from '@/data/catalogo'
 import { cn, mapsUrl } from '@/lib/utils'
 import { useDemo } from '@/state/store'
@@ -52,12 +55,23 @@ export function Vivienda() {
   const v = useDemo((s) => vivienda(s, id))
   const fotos = useDemo((s) => fotosDeVivienda(s, id).filter((f) => f.pin))
   const [foto, setFoto] = useState<string | null>(null)
+  const [anomalia, setAnomalia] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<'compartir' | 'anomalia' | null>(null)
   if (!v) return <Navigate to="/app/viviendas" replace />
   const tabs = TABS.filter((t) => t.id !== 'plano' || v.plano)
+  const hrefVivienda = (vid: string) => `/app/vivienda/${vid}`
 
   return (
     <Screen>
-      <ScreenHeader back="/app/viviendas" title={v.direccion} />
+      <ScreenHeader
+        back="/app/viviendas"
+        title={v.direccion}
+        right={
+          <button type="button" onClick={() => setSheet('compartir')} aria-label="Compartir la carpeta" className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-surface-2">
+            <Share2 className="size-5" />
+          </button>
+        }
+      />
       <div className="px-4">
         <p className="font-display text-[26px]">
           {v.direccion}
@@ -74,6 +88,7 @@ export function Vivienda() {
             <Plus className="size-4" aria-hidden /> Nuevo trabajo
           </Link>
         </div>
+        <AnomaliasAbiertas viviendaId={v.id} onOpen={setAnomalia} className="mt-3" />
 
         <div role="tablist" aria-label="Secciones de la vivienda" className="sticky top-[calc(var(--sat,0px)+58px)] z-10 -mx-4 mt-4 flex gap-1 overflow-x-auto bg-bg/90 px-4 py-2 backdrop-blur-xl no-scrollbar">
           {tabs.map((t) => (
@@ -91,9 +106,21 @@ export function Vivienda() {
         </div>
 
         <div className="mt-2" role="tabpanel">
-          {tab === 'historia' && <Historia viviendaId={v.id} hrefTrabajo={(tid) => `/app/trabajo/${tid}`} />}
+          {tab === 'historia' && (
+            <>
+              <button type="button" onClick={() => setSheet('anomalia')} className="mb-2 flex cursor-pointer items-center gap-1.5 px-1 text-[13px] font-bold text-danger underline-offset-2 hover:underline">
+                <ShieldAlert className="size-4" aria-hidden /> Registrar una anomalía
+              </button>
+              <Historia viviendaId={v.id} hrefTrabajo={(tid) => `/app/trabajo/${tid}`} onOpenAnomalia={setAnomalia} hrefVivienda={hrefVivienda} />
+            </>
+          )}
           {tab === 'personas' && <Personas viviendaId={v.id} />}
-          {tab === 'instalacion' && <FichaTecnica viviendaId={v.id} />}
+          {tab === 'instalacion' && (
+            <div className="flex flex-col gap-5">
+              <FichaTecnica viviendaId={v.id} />
+              <CatastroPanel viviendaId={v.id} hrefVivienda={hrefVivienda} />
+            </div>
+          )}
           {tab === 'plano' && v.plano && (
             <div className="flex flex-col gap-3">
               <Plano pins={fotos.map((f, i) => ({ id: f.id, x: f.pin!.x, y: f.pin!.y, label: String(i + 1), tone: f.etapa }))} onPin={setFoto} />
@@ -104,6 +131,9 @@ export function Vivienda() {
         </div>
       </div>
       <FotoViewer fotoId={foto} onClose={() => setFoto(null)} />
+      <AnomaliaSheet id={anomalia} onClose={() => setAnomalia(null)} />
+      <NuevaAnomaliaSheet viviendaId={v.id} open={sheet === 'anomalia'} onClose={() => setSheet(null)} />
+      <CompartirSheet viviendaId={v.id} open={sheet === 'compartir'} onClose={() => setSheet(null)} />
     </Screen>
   )
 }

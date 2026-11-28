@@ -1,10 +1,10 @@
 import { Link, useNavigate } from 'react-router'
-import { ChevronRight, Plus, Receipt, Search } from 'lucide-react'
+import { Bell, Calculator, ChevronRight, MapPinned, Plus, Receipt, Search } from 'lucide-react'
 import { ESTADOS_PRESUPUESTO } from '@/data/catalogo'
 import { fmtRelativa } from '@/lib/dates'
 import { formatARS } from '@/lib/utils'
 import { useDemo } from '@/state/store'
-import { direccionCompleta, persona, totalPresupuesto, vivienda } from '@/state/selectors'
+import { avisos, direccionCompleta, persona, totalPresupuesto, vivienda } from '@/state/selectors'
 import { SignalChip } from '@/components/app/layout'
 import { PendienteBadge, TipoIcon, TramiteResumen } from '@/components/bitacora/common'
 import { Badge, Card, SectionTitle, Wordmark } from '@/components/ui/primitives'
@@ -15,12 +15,20 @@ export function Inicio() {
   const enCurso = s.trabajos.filter((t) => t.estado === 'en_curso')
   const recientes = [...s.trabajos].filter((t) => t.hizo.quien === 'yo' && t.estado === 'terminado').sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 4)
   const sinRespuesta = s.presupuestos.filter((p) => p.estado === 'enviado')
+  const nAvisos = avisos(s).length
 
   return (
     <div className="px-4 pt-[calc(var(--sat,0px)+12px)]">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <Wordmark compact />
-        <SignalChip />
+        <div className="flex items-center gap-1.5">
+          <Link to="/app/avisos" className="relative grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface">
+            <Bell className="size-4" aria-hidden />
+            <span className="sr-only">Avisos </span>
+            {nAvisos > 0 && <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-danger px-1 text-[10.5px] font-extrabold text-white">{nAvisos}</span>}
+          </Link>
+          <SignalChip />
+        </div>
       </div>
 
       <h1 className="mt-6 font-display text-[28px]">Hola, Cuscus</h1>
@@ -85,6 +93,20 @@ export function Inicio() {
           </span>
           <span className="text-[14px] font-bold leading-tight">Presupuestos</span>
           <span className="text-[12px] text-muted">{sinRespuesta.length ? `${sinRespuesta.length} sin respuesta` : 'Al día'}</span>
+        </Link>
+        <Link to="/app/calculadora" className="flex flex-col gap-2 rounded-3xl border border-line bg-surface p-4 press-card">
+          <span className="grid size-10 place-items-center rounded-xl bg-surface-2 text-grafito">
+            <Calculator className="size-5" aria-hidden />
+          </span>
+          <span className="text-[14px] font-bold leading-tight">Calculadora</span>
+          <span className="text-[12px] text-muted">Tramos y accesorios → pedido</span>
+        </Link>
+        <Link to="/app/viviendas?vista=mapa" className="flex flex-col gap-2 rounded-3xl border border-line bg-surface p-4 press-card">
+          <span className="grid size-10 place-items-center rounded-xl bg-surface-2 text-grafito">
+            <MapPinned className="size-5" aria-hidden />
+          </span>
+          <span className="text-[14px] font-bold leading-tight">Mapa</span>
+          <span className="text-[12px] text-muted">Todos tus trabajos</span>
         </Link>
       </div>
 

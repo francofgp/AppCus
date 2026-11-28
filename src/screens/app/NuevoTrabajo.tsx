@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Building2, ChevronDown, History } from 'lucide-react'
-import { AMBIENTES, RESPALDOS, TIPOS_TRABAJO } from '@/data/catalogo'
+import { AlertTriangle, Building2, ChevronDown, History } from 'lucide-react'
+import { AMBIENTES, RESPALDOS, TIPOS_TRABAJO, TIPOS_VIVIENDA } from '@/data/catalogo'
+import { ARTEFACTOS, YO } from '@/data/seed'
 import type { PasoTramite, QuienHizo, Respaldo, TipoTrabajo } from '@/data/types'
 import { today } from '@/lib/dates'
 import { cn } from '@/lib/utils'
@@ -35,6 +36,9 @@ export function NuevoTrabajo() {
   const tramite = TIPOS_TRABAJO[tipo].tramite
   const enCurso = fecha >= today()
   const v = viviendas.find((x) => x.id === viviendaId)
+  const m3h = ARTEFACTOS.filter((a) => a.viviendaId === viviendaId && a.estado !== 'retirado').reduce((sum, a) => sum + a.potencia, 0) / 9300
+  // 3ª categoría: solo vivienda unifamiliar con consumo total de hasta 5 m³/h.
+  const fueraDe3ra = tramite && firmanteId === YO && v && (v.tipo !== 'casa' || m3h > 5)
 
   const guardar = () => {
     const hizo: QuienHizo = quien === 'Yo' ? { quien: 'yo' } : quien === 'Otro gasista' ? { quien: 'otro', nombre: otro.trim() || undefined } : { quien: 'desconocido' }
@@ -121,6 +125,15 @@ export function NuevoTrabajo() {
               <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-5 -translate-y-1/2 text-muted" aria-hidden />
             </div>
           </Field>
+        )}
+        {fueraDe3ra && (
+          <p role="alert" className="flex gap-2 rounded-2xl bg-warn-soft p-3 text-[13px] leading-snug text-warn">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              Con 3ª categoría solo podés firmar viviendas unifamiliares de hasta 5 m³/h.{' '}
+              {v.tipo !== 'casa' ? `Esto es un ${TIPOS_VIVIENDA[v.tipo].toLowerCase()}.` : `Esta casa suma ≈ ${m3h.toFixed(1).replace('.', ',')} m³/h.`} Que firme un matriculado de 2ª o 1ª.
+            </span>
+          </p>
         )}
 
         <Field label="Respaldo" hint={RESPALDOS[respaldo].texto}>

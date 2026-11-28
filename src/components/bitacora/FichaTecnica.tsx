@@ -36,7 +36,6 @@ export function FichaTecnica({ viviendaId }: { viviendaId: string }) {
         <dl className="divide-y divide-line rounded-2xl border border-line bg-surface px-3">
           <Dato label="Medidor" value={v.medidor?.numero ?? 'Sin cargar'} hint={v.medidor?.ubicacion} />
           <Dato label="Cuenta Ecogas" value={v.cuentaEcogas ?? 'Sin cargar'} />
-          <Dato label="Nomenclatura catastral" value={v.nomenclatura ?? 'Sin cargar'} hint={v.nomenclatura ? 'De ejemplo' : undefined} />
           {kcal > 0 && <Dato label="Consumo instalado" value={`${formatNumber(kcal)} kcal/h`} hint={`≈ ${(kcal / KCAL_POR_M3).toFixed(1).replace('.', ',')} m³/h`} />}
         </dl>
       </section>

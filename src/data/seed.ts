@@ -1,5 +1,5 @@
 import { addDays, today } from '@/lib/dates'
-import type { Artefacto, Foto, Persona, Presupuesto, Trabajo, Ventilacion, Vinculo, Vivienda } from './types'
+import type { Acceso, Anomalia, Artefacto, Calculo, EventoCatastro, Foto, Persona, Presupuesto, Solicitud, Trabajo, Ventilacion, Vinculo, Vivienda } from './types'
 
 /**
  * Datos de ejemplo. Todo es ficticio: personas, direcciones (calles reales con números inventados),
@@ -24,7 +24,12 @@ export const PERSONAS: Persona[] = [
   { id: 'p-rotiseria', nombre: 'Rotisería La Esquina', tipo: 'juridica', telefono: '353 434-1212' },
   { id: 'p-paredes', nombre: 'Nora Paredes', tipo: 'fisica', telefono: '353 445-6677' },
   { id: 'p-sosa', nombre: 'Martín Sosa', tipo: 'fisica', telefono: '353 456-7788' },
+  { id: 'p-drossi', nombre: 'Diego Rossi', tipo: 'fisica', telefono: '353 467-2020' },
+  { id: 'p-luna', nombre: 'Sergio Luna', tipo: 'fisica', telefono: '353 478-3131', matricula: { numero: '3388', categoria: 2, distribuidora: 'Ecogas' } },
 ]
+
+/** La matrícula que Cuscus va a tener en 2027 (modo "Con matrícula" de la demo). */
+export const MATRICULA_2027 = { numero: '5310', categoria: 3 as const, distribuidora: 'Ecogas' as const, vence: '2028-03-31' }
 
 export const VIVIENDAS: Vivienda[] = [
   {
@@ -41,7 +46,17 @@ export const VIVIENDAS: Vivienda[] = [
   },
   { id: 'v-sarmiento', direccion: 'Bv. Sarmiento 820', unidad: '3° B', localidad: 'Villa María', barrio: 'Centro', tipo: 'departamento', gps: { lat: -32.4093, lng: -63.2405 }, medidor: { numero: '0-519870', ubicacion: 'Batería de medidores, planta baja' } },
   { id: 'v-villanueva', direccion: 'San Martín 340', localidad: 'Villa Nueva', barrio: 'Centro', tipo: 'casa', gps: { lat: -32.4335, lng: -63.2478 }, medidor: { numero: '0-301455', ubicacion: 'Pilar en el frente' } },
-  { id: 'v-catamarca', direccion: 'Catamarca 2210', localidad: 'Villa María', barrio: 'Palermo', tipo: 'casa', gps: { lat: -32.4202, lng: -63.2551 } },
+  { id: 'v-catamarca', direccion: 'Catamarca 2210', localidad: 'Villa María', barrio: 'Palermo', tipo: 'casa', gps: { lat: -32.4202, lng: -63.2551 }, nomenclatura: '16-04-22-02-03-118-007' },
+  {
+    id: 'v-catamarca2',
+    direccion: 'Catamarca 2216',
+    localidad: 'Villa María',
+    barrio: 'Palermo',
+    tipo: 'casa',
+    gps: { lat: -32.4205, lng: -63.2556 },
+    nomenclatura: '16-04-22-02-03-118-021',
+    medidor: { numero: '0-611904', ubicacion: 'Pilar propio en el frente' },
+  },
   { id: 'v-local', direccion: 'Buenos Aires 1100', localidad: 'Villa María', barrio: 'Centro', tipo: 'local', gps: { lat: -32.4111, lng: -63.2383 }, nota: 'Rotisería. Cocina industrial y horno pizzero.' },
   { id: 'v-gpaz', direccion: 'General Paz 455', localidad: 'Villa María', barrio: 'Ameghino', tipo: 'casa', gps: { lat: -32.4044, lng: -63.2502 } },
   { id: 'v-entrerios', direccion: 'Entre Ríos 1630', localidad: 'Villa María', barrio: 'Las Playas', tipo: 'casa', gps: { lat: -32.4171, lng: -63.2321 } },
@@ -60,7 +75,74 @@ export const VINCULOS: Vinculo[] = [
   { id: 'l-10', viviendaId: 'v-local', personaId: 'p-rotiseria', rol: 'inquilino', desde: '2020-09-01', hasta: null, evidencia: 'Contrato de locación' },
   { id: 'l-11', viviendaId: 'v-gpaz', personaId: 'p-paredes', rol: 'propietario', desde: '1995-01-01', hasta: null },
   { id: 'l-12', viviendaId: 'v-entrerios', personaId: 'p-sosa', rol: 'propietario', desde: '2019-03-01', hasta: null },
+  { id: 'l-13', viviendaId: 'v-catamarca2', personaId: 'p-drossi', rol: 'propietario', desde: '2019-03-12', hasta: null, evidencia: 'Escritura' },
+  { id: 'l-14', viviendaId: 'v-local', personaId: 'p-puente', rol: 'inmobiliaria', desde: '2020-09-01', hasta: null, evidencia: 'Contrato de administración' },
 ]
+
+export const CATASTRO: EventoCatastro[] = [
+  { id: 'c-1', tipo: 'subdivision', fecha: '2019-03-12', origen: ['v-catamarca'], destino: ['v-catamarca', 'v-catamarca2'], nota: 'Plano de mensura y subdivisión (de ejemplo)' },
+]
+
+export function seedAnomalias(): Anomalia[] {
+  return [
+    {
+      id: 'an-1',
+      viviendaId: 'v-entrerios',
+      trabajoId: 't-e1',
+      fecha: '2025-07-02',
+      tipo: 'Llama amarilla o tiznado',
+      gravedad: 'secundaria',
+      ambiente: 'Baño',
+      descripcion: 'Calefón con llama amarilla y tiznado en la campana. La rejilla inferior está tapada por un mueble.',
+      accion: 'Solo aviso',
+      estado: 'avisada',
+      avisadoA: 'p-sosa',
+      avisadoFecha: '2025-07-02',
+      plazoDias: 90,
+    },
+    {
+      id: 'an-2',
+      viviendaId: 'v-catamarca',
+      trabajoId: 't-c2',
+      fecha: '2025-05-22',
+      tipo: 'Conducto',
+      gravedad: 'secundaria',
+      ambiente: 'Lavadero',
+      descripcion: 'Conducto del calefón desacoplado en la unión con el sombrerete.',
+      accion: 'Solo aviso',
+      estado: 'resuelta',
+      avisadoA: 'p-rossi',
+      avisadoFecha: '2025-05-22',
+      resueltaFecha: '2025-05-22',
+    },
+  ]
+}
+
+export function seedAccesos(hoy = today()): Acceso[] {
+  return [
+    { id: 'ac-1', viviendaId: 'v-mendoza', nombre: 'Marta Giménez', personaId: 'p-gimenez', rol: 'propietario', tipo: 'invitacion', estado: 'aprobado', fecha: addDays(hoy, -20) },
+    { id: 'ac-2', viviendaId: 'v-mendoza', nombre: 'Inmobiliaria Puente Andino', personaId: 'p-puente', rol: 'inmobiliaria', tipo: 'invitacion', estado: 'aprobado', fecha: addDays(hoy, -20) },
+    { id: 'ac-3', viviendaId: 'v-local', nombre: 'Inmobiliaria Puente Andino', personaId: 'p-puente', rol: 'inmobiliaria', tipo: 'invitacion', estado: 'aprobado', fecha: addDays(hoy, -60) },
+    { id: 'ac-4', viviendaId: 'v-mendoza', nombre: 'Sergio Luna', personaId: 'p-luna', rol: 'gasista', tipo: 'pedido', estado: 'pendiente', fecha: addDays(hoy, -1) },
+  ]
+}
+
+export function seedSolicitudes(hoy = today()): Solicitud[] {
+  return [{ id: 'so-1', viviendaId: 'v-local', deId: 'p-puente', tipo: 'contacto', texto: 'La rotisería cambió el teléfono: 353 434-9999.', fecha: addDays(hoy, -2), estado: 'pendiente' }]
+}
+
+export function seedCalculos(hoy = today()): Calculo[] {
+  return [
+    {
+      id: 'calc-1',
+      titulo: 'Boca nueva para calefactor TB (Mendoza 1450)',
+      trabajoId: 't-m5',
+      sistema: 'Sigas',
+      fecha: addDays(hoy, -13),
+      tramos: [{ letra: 'E', largo: 7, diametro: '20 mm', accesorios: { 'Codo 90°': 4, Te: 1, 'Transición a rosca': 1, 'Llave de paso': 1 } }],
+    },
+  ]
+}
 
 export function seedTrabajos(hoy = today()): Trabajo[] {
   return [
@@ -247,6 +329,27 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       ambiente: 'Living',
       materiales: [],
       publico: true,
+    },
+    {
+      id: 't-c3',
+      viviendaId: 'v-catamarca2',
+      tipo: 'instalacion',
+      titulo: 'Instalación interna de la casa nueva',
+      descripcion: 'Casa construida en el lote que salió de dividir Catamarca 2210. Medidor propio, separado del lote original.',
+      fecha: '2020-08-20',
+      fin: '2020-10-05',
+      estado: 'terminado',
+      hizo: { quien: 'otro', nombre: 'Héctor Ramírez' },
+      firmanteId: 'p-ramirez',
+      respaldo: 'ecogas',
+      tramite: [
+        { id: 'pig', estado: 'aprobado', numero: 'PIG 2008-0142', fecha: '2020-08-14' },
+        { id: 'parcial', estado: 'aprobado', fecha: '2020-09-10' },
+        { id: 'final', estado: 'aprobado', numero: 'CTT 2010-0655', fecha: '2020-10-05' },
+      ],
+      materiales: [{ materialId: 'sigas-20', desc: 'Caño Sigas 20 mm', cant: 18, unidad: 'm' }],
+      prueba: { presion: '0,2 kg/cm²', minutos: 15, resultado: 'ok', fecha: '2020-09-09' },
+      publico: false,
     },
     {
       id: 't-l1',

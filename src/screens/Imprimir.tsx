@@ -6,7 +6,7 @@ import { ARTEFACTOS, YO } from '@/data/seed'
 import { addDays, fmtFecha, fmtFechaLarga, today } from '@/lib/dates'
 import { formatARS, formatNumber } from '@/lib/utils'
 import { useDemo } from '@/state/store'
-import { direccionCompleta, legajo, persona, totalPresupuesto, trabajosDe, vinculosDe, vivienda } from '@/state/selectors'
+import { direccionCompleta, legajo, persona, totalesCalculo, totalPresupuesto, trabajosDe, vinculosDe, vivienda } from '@/state/selectors'
 import { matriculaTexto, quienHizo, tipoLabel } from '@/lib/textos'
 import { Logo } from '@/components/ui/primitives'
 
@@ -119,6 +119,44 @@ export function ImprimirPresupuesto() {
         {firmante && <li>El trámite ante Ecogas lo firma {firmante.nombre} ({matriculaTexto(firmante)}).</li>}
         <li>Precios de ejemplo (mano de obra: lista del Círculo Argentino de Gasistas y Plomeros, AMBA, junio de 2026).</li>
       </ul>
+    </Hoja>
+  )
+}
+
+/** Pedido para el corralón: sin precios, para pedir cotización. */
+export function ImprimirPedido() {
+  const { id = '' } = useParams()
+  const c = useDemo((s) => s.calculos.find((x) => x.id === id))
+  if (!c) return <Navigate to="/" replace />
+  const { canios, accesorios } = totalesCalculo(c)
+  const tabla = (titulo: string, filas: typeof canios) =>
+    filas.length > 0 && (
+      <>
+        <h2 className="mt-6 text-[14px] font-extrabold">{titulo}</h2>
+        <table className="mt-1 w-full border-collapse">
+          <tbody>
+            {filas.map((f) => (
+              <tr key={f.desc} className="border-b border-line">
+                <td className="py-2 text-[14px]">{f.desc}</td>
+                <td className="py-2 text-right text-[14px] font-bold tabular">
+                  {String(f.cant).replace('.', ',')} {f.unidad}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    )
+  return (
+    <Hoja titulo="Pedido de materiales">
+      <Encabezado titulo="Pedido de materiales" sub={`${fmtFecha(c.fecha)} · sistema ${c.sistema}`} />
+      <p className="mt-5 text-[15px] font-bold">{c.titulo}</p>
+      <p className="text-muted">
+        {c.tramos.length} tramo{c.tramos.length > 1 ? 's' : ''}: {c.tramos.map((t) => `${t.letra} (${String(t.largo).replace('.', ',')} m, ${t.diametro})`).join(' · ')}
+      </p>
+      {tabla('Cañería', canios)}
+      {tabla('Accesorios', accesorios)}
+      <p className="mt-6 text-[11.5px] text-muted">Pedido sin precios, para cotizar. Cálculo de ejemplo: los diámetros los define la planilla del gasista.</p>
     </Hoja>
   )
 }

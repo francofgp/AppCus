@@ -25,9 +25,17 @@ La historia que cuenta la demo, de punta a punta:
 | `/app/trabajo/:id` | El trabajo: quién lo hizo y quién firmó, trámite en Ecogas, fotos (cámara real en el celular), materiales y prueba |
 | `/app/nuevo` | Registrar un trabajo, también de hace años, con su etiqueta de respaldo |
 | `/app/presupuesto/:id` | Presupuesto por ítems, con validez en días |
-| `/escritorio` | La PC: viviendas, plano grande, historia, informe y la carpeta para Ecogas (fotos por tramo, datos para copiar) |
+| `/app/viviendas?vista=mapa` | Mapa de trabajos (OpenStreetMap) con filtro por tipo; otros rubros como "Próximamente" |
+| `/app/calculadora` | Tramos con largo, diámetro y accesorios → pedido para el corralón en PDF o imagen, o cargado en el trabajo |
+| `/app/avisos` | Trámites observados, anomalías abiertas, avisos del propietario, presupuestos sin respuesta, revisión anual |
+| `/escritorio` | La PC: viviendas, mapa, plano grande, historia, catastro, informe y la carpeta para Ecogas |
 | `/perfil/cuscus` | El perfil público tipo CV, sin direcciones, nombres de clientes ni precios |
-| `/imprimir/...` | Presupuesto e informe de la vivienda para imprimir o guardar en PDF |
+| `/propietario` | La página simple del propietario o la inmobiliaria: ver, avisar cambios, aprobar pedidos de acceso |
+| `/imprimir/...` | Presupuesto, informe de la vivienda y pedido de materiales para imprimir o guardar en PDF |
+
+También: anomalías (detectada → avisada → resuelta, con plazo), catastro (subdivisión y unificación de lotes, con la
+historia del lote original), compartir la carpeta (invitar al dueño, pasarla a otro gasista con su aprobación) y el
+selector **Hoy / Con matrícula (2027)** en el perfil, que avisa los límites de la 3ª categoría.
 
 Las vistas comparten el estado entre pestañas: con el celular en una pestaña y la PC en otra, todo se actualiza solo.
 
@@ -39,6 +47,7 @@ No hay login real. **Entrar como Cuscus** salta el registro de ejemplo. Lo que c
 ## Stack
 
 Vite 8 + React 19 + TypeScript + Tailwind CSS 4 + Motion + lucide-react + react-router, sobre la base de `PrototypeSigma`.
+Mapa con Leaflet 1.9 y teselas de OpenStreetMap (sin clave).
 Tipografía Archivo (variable, con ancho). Las "fotos" de ejemplo y el plano son ilustraciones SVG propias.
 
 ## Comandos
@@ -61,5 +70,6 @@ agrega `X-Robots-Tag: noindex`; además hay meta robots y `public/robots.txt`.
 - Licencia a definir: por ahora, todos los derechos reservados.
 - Lo de Ecogas (PIG, parcial por fotos, CTT final) sale de un research con fuentes; lo no confirmado lo dice en pantalla.
 - Mano de obra de ejemplo: lista del Círculo Argentino de Gasistas y Plomeros (AMBA, junio de 2026), publicada por la prensa.
-- Próxima tanda: mapa, calculadora de cañerías con pedido para el corralón, página del propietario e inmobiliaria,
-  catastro (subdivisión y unificación), anomalías, avisos, modo "con matrícula" y compartir carpetas.
+- El cálculo de diámetros espera la planilla de Excel de Cuscus; hoy el diámetro de cada tramo se elige a mano.
+  El tercer sistema de termofusión está "a definir".
+- Compartir carpetas y pedir acceso es un adelanto: la regla real (público/privado, quién es dueño de los datos) se decide después.

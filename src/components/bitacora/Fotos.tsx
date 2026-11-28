@@ -21,7 +21,7 @@ export function EtapaBadge({ etapa, className }: { etapa: Etapa; className?: str
 }
 
 /** `publico`: lo ve un cliente en el perfil, sin la nota ni los controles. */
-export function FotoViewer({ fotoId, onClose, publico }: { fotoId: string | null; onClose: () => void; publico?: boolean }) {
+export function FotoViewer({ fotoId, onClose, publico, soloLectura }: { fotoId: string | null; onClose: () => void; publico?: boolean; soloLectura?: boolean }) {
   const foto = useDemo((s) => s.fotos.find((f) => f.id === fotoId))
   const [last, setLast] = useState<Foto | undefined>(foto)
   if (foto && foto !== last) setLast(foto)
@@ -45,7 +45,7 @@ export function FotoViewer({ fotoId, onClose, publico }: { fotoId: string | null
               {f.pendiente && ' · se sube cuando vuelva la señal'}
             </p>
           </div>
-          {!publico && (
+          {!publico && !soloLectura && (
           <label className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3">
             <span className="flex items-center gap-2.5">
               <Eye className="size-5 text-muted" aria-hidden />
@@ -57,7 +57,7 @@ export function FotoViewer({ fotoId, onClose, publico }: { fotoId: string | null
             <Switch checked={f.publica} onChange={() => toggleFotoPublica(f.id)} label="Mostrar en mi perfil" />
           </label>
           )}
-          {f.src && !publico && (
+          {f.src && !publico && !soloLectura && (
             <button
               type="button"
               onClick={() => {
@@ -98,7 +98,7 @@ export function FotoThumb({ foto, onClick, className }: { foto: Foto; onClick: (
 }
 
 /** Fotos de un trabajo, agrupadas por etapa. */
-export function FotoGrid({ trabajoId, cols = 3 }: { trabajoId: string; cols?: 3 | 4 }) {
+export function FotoGrid({ trabajoId, cols = 3, soloLectura }: { trabajoId: string; cols?: 3 | 4; soloLectura?: boolean }) {
   const fotos = useDemo((s) => s.fotos.filter((f) => f.trabajoId === trabajoId))
   const [open, setOpen] = useState<string | null>(null)
   if (!fotos.length) return <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-[14px] text-muted">Todavía no hay fotos.</p>
@@ -120,7 +120,7 @@ export function FotoGrid({ trabajoId, cols = 3 }: { trabajoId: string; cols?: 3 
           </div>
         )
       })}
-      <FotoViewer fotoId={open} onClose={() => setOpen(null)} />
+      <FotoViewer fotoId={open} onClose={() => setOpen(null)} soloLectura={soloLectura} />
     </div>
   )
 }

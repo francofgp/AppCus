@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ArrowRight, Calculator, Camera, CheckCircle2, FileCheck2, History, KeyRound, LandPlot, Map, Monitor, Receipt, Share2, ShieldAlert, Bell, Users, WifiOff, Layers, Star } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Bell, Calculator, Camera, CheckCircle2, FileCheck2, History, KeyRound, LandPlot, Layers, Map, MessageSquareQuote, Monitor, Receipt, Share2, ShieldAlert, Star, Users, WifiOff } from 'lucide-react'
 import { DemoBar } from '@/components/shell/DemoBar'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { TourList } from '@/components/shell/tour'
@@ -17,20 +17,21 @@ const AHORA = [
   { icon: Receipt, title: 'Presupuestos', text: 'Por ítems, con validez en días, para imprimir o guardar en PDF.' },
   { icon: Share2, title: 'Perfil público', text: 'Un CV online con los trabajos que elijas, sin datos de clientes.' },
   { icon: Monitor, title: 'Celular y PC', text: 'La misma cuenta en los dos: lo que cargás en la obra aparece en la compu.' },
-]
-
-const PROXIMA = [
   { icon: Map, title: 'Mapa de trabajos', text: 'Un punto por cada lugar, con filtro por tipo de trabajo.' },
-  { icon: Calculator, title: 'Calculadora y pedido', text: 'Tramos y accesorios → lista para el corralón. Con tu planilla de Excel.' },
-  { icon: Users, title: 'Propietario e inmobiliaria', text: 'Una página simple para ver lo que se hizo en sus propiedades.' },
+  { icon: Calculator, title: 'Calculadora y pedido', text: 'Tramos y accesorios → lista para el corralón, en PDF o imagen.' },
+  { icon: Users, title: 'Propietario e inmobiliaria', text: 'Una página simple para ver lo que se hizo y avisar cambios.' },
   { icon: LandPlot, title: 'Catastro', text: 'Lotes que se dividen o se unen, con la historia del lote original.' },
-  { icon: ShieldAlert, title: 'Anomalías', text: 'Detectada → avisada al cliente → resuelta, en la historia.' },
-  { icon: Bell, title: 'Avisos', text: 'Vencimiento de matrícula, trámites observados, revisión antes del invierno.' },
+  { icon: ShieldAlert, title: 'Anomalías', text: 'Detectada → avisada al cliente → resuelta, con plazo.' },
+  { icon: Bell, title: 'Avisos', text: 'Trámites observados, anomalías abiertas, revisión anual, matrícula.' },
+  { icon: BadgeCheck, title: 'Hoy y con matrícula', text: 'Cómo cambia todo cuando Cuscus tenga su matrícula de 3ª en 2027.' },
+  { icon: Share2, title: 'Compartir la carpeta', text: 'Invitar al dueño y pedir permiso para pasarle la historia a otro gasista.' },
 ]
 
 const FUTURO = [
-  { icon: Layers, title: 'Historia compartida', text: 'Que el próximo gasista vea lo que se hizo, con permiso del dueño.' },
+  { icon: Layers, title: 'Historia compartida', text: 'Que el próximo gasista vea lo que se hizo, con permiso del dueño. Regla a definir.' },
   { icon: Star, title: 'Otros rubros', text: 'Electricidad, agua y cloacas, con la misma bitácora.' },
+  { icon: Calculator, title: 'Tu planilla de cañerías', text: 'Los tres sistemas de termofusión y el epoxi, para que el diámetro se calcule solo.' },
+  { icon: MessageSquareQuote, title: 'Reseñas', text: 'Opiniones de clientes en el perfil, cuando se puedan verificar.' },
 ]
 
 function Grid({ items, tone }: { items: typeof AHORA; tone: 'gas' | 'muted' }) {
@@ -125,11 +126,6 @@ export function Portada() {
             <h2 className="font-display text-[26px]">En esta versión</h2>
             <div className="mt-4">
               <Grid items={AHORA} tone="gas" />
-            </div>
-            <h2 className="mt-10 font-display text-[26px]">Próxima tanda</h2>
-            <p className="mt-1 text-[14px] text-muted">Ya acordado con Cuscus, todavía no está en la demo.</p>
-            <div className="mt-4">
-              <Grid items={PROXIMA} tone="muted" />
             </div>
             <h2 className="mt-10 font-display text-[26px]">Ideas a futuro</h2>
             <div className="mt-4">

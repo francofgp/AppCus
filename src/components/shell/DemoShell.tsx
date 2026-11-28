@@ -62,7 +62,7 @@ function PitchPanel() {
       <h1 className="font-display text-[44px] text-grafito text-balance mid:text-[36px] short:text-[30px]">
         La historia de cada instalación, <span className="bg-gas px-1.5 box-decoration-clone">vivienda por vivienda.</span>
       </h1>
-      <TourList />
+      <TourList maxExtras={6} />
       <div className="flex items-center gap-5 rounded-3xl border border-line bg-surface/80 p-4 backdrop-blur mid:hidden">
         <div className="rounded-2xl bg-white p-2">
           <QRCodeSVG value={`${window.location.origin}/app`} size={76} fgColor="#1f1d1a" title="Código QR para abrir la demo en el celular" />

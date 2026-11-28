@@ -18,9 +18,13 @@ Research, decisiones, scripts y capturas: `../Workbench/projects/cuscus/2026-11-
   los selectores pueden devolver arrays nuevos sin entrar en loop.
 - `src/state/selectors.ts`: lecturas (historia, vínculos en una fecha, legajo de Ecogas, búsqueda).
   `src/state/actions.ts`: todo lo que pasa (trabajos, fotos, materiales, trámite, vínculos, sin señal y sincronización).
-- `src/components/bitacora/`: piezas del dominio compartidas entre el celular y la PC (Historia, Personas, FichaTecnica,
-  Fotos, Tramite, TrabajoSheets). `src/components/ui/`: primitivas, overlay, `FotoArte` y `Plano`.
-- `src/screens/app|escritorio`: pantallas; `Portada`, `PerfilPublico` e `Imprimir` en la raíz de `screens/`.
+- `src/components/bitacora/`: piezas del dominio compartidas entre el celular, la PC y el propietario (Historia, Personas,
+  FichaTecnica, Fotos, Tramite, TrabajoSheets, Anomalias, Catastro, Compartir, Mapa). `src/components/ui/`: primitivas,
+  overlay, `FotoArte` y `Plano`.
+- `src/screens/app|escritorio`: pantallas; `Portada`, `PerfilPublico`, `Propietario` e `Imprimir` en la raíz de `screens/`.
+- El mapa usa Leaflet directo (sin react-leaflet) y teselas de OpenStreetMap con atribución.
+- Exportar desde un archivo de componentes solo componentes: helpers y constantes van a `lib/`, `data/` o `state/selectors.ts`
+  (si no, oxlint avisa por fast refresh).
 
 ## Convenciones
 

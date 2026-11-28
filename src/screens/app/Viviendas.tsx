@@ -1,5 +1,7 @@
-import { Link, useSearchParams } from 'react-router'
-import { ChevronRight, Plus, Search } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { ChevronRight, List, Map as MapIcon, Plus, Search } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Mapa } from '@/components/bitacora/Mapa'
 import { TIPOS_VIVIENDA } from '@/data/catalogo'
 import { fmtFecha } from '@/lib/dates'
 import { TIPO_VIVIENDA_ICON } from '@/lib/textos'
@@ -10,8 +12,10 @@ import { PendienteBadge } from '@/components/bitacora/common'
 import { Badge } from '@/components/ui/primitives'
 
 export function Viviendas() {
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
+  const mapa = params.get('vista') === 'mapa'
   const s = useDemo((st) => st)
   const list = buscarViviendas(s, q)
   return (
@@ -25,6 +29,28 @@ export function Viviendas() {
         }
       />
       <div className="px-4">
+        <div role="tablist" aria-label="Ver como" className="mb-3 grid grid-cols-2 rounded-2xl bg-surface-2 p-1 text-[14px] font-bold">
+          {[
+            { id: false, label: 'Lista', icon: List },
+            { id: true, label: 'Mapa', icon: MapIcon },
+          ].map(({ id, label, icon: Icon }) => (
+            <button
+              key={label}
+              type="button"
+              role="tab"
+              aria-selected={mapa === id}
+              onClick={() => setParams(id ? { vista: 'mapa' } : {}, { replace: true })}
+              className={cn('flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl transition-colors', mapa === id ? 'bg-surface shadow-sm' : 'text-muted')}
+            >
+              <Icon className="size-4" aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
+        {mapa ? (
+          <Mapa onSelect={(id) => navigate(`/app/vivienda/${id}`)} className="h-[560px]" />
+        ) : (
+          <>
+
         <label className="flex h-12 items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 focus-within:border-grafito">
           <Search className="size-5 text-muted" aria-hidden />
           <input
@@ -83,6 +109,8 @@ export function Viviendas() {
               <Plus className="size-4" /> Nueva vivienda
             </Link>
           </div>
+        )}
+          </>
         )}
       </div>
     </div>
