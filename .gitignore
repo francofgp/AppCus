@@ -17,5 +17,6 @@ dist-ssr
 *.suo
 *.sw?
 
-# Vercel
+# Vercel y variables de entorno
 .vercel
+.env*

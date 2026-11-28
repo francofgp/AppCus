@@ -62,7 +62,8 @@ pnpm preview
 
 ## Deploy
 
-Vercel con integración Git (cada push a `main` se publica). `vercel.json` manda todas las rutas a `index.html` (SPA) y
+Vercel, proyecto `appcus` en la cuenta `francofgp` (plan Hobby): <https://appcus.vercel.app>. Con la integración Git
+conectada, cada push a `main` se publica; si no, `npx vercel@65.16.0 deploy --prod` desde la raíz. `vercel.json` manda todas las rutas a `index.html` (SPA) y
 agrega `X-Robots-Tag: noindex`; además hay meta robots y `public/robots.txt`.
 
 ## Notas
