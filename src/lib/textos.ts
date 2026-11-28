@@ -1,0 +1,18 @@
+import { Building, Home, Store } from 'lucide-react'
+import { TIPOS_TRABAJO } from '@/data/catalogo'
+import type { Persona, TipoVivienda, Trabajo } from '@/data/types'
+
+export function quienHizo(t: Trabajo, yo = 'Cuscus') {
+  if (t.hizo.quien === 'yo') return yo
+  if (t.hizo.quien === 'otro') return t.hizo.nombre ?? 'Otro gasista'
+  return 'No se sabe'
+}
+
+export const tipoLabel = (t: Trabajo) => TIPOS_TRABAJO[t.tipo].label
+
+export function matriculaTexto(p?: Persona) {
+  if (!p?.matricula) return undefined
+  return `Mat. ${p.matricula.distribuidora} N° ${p.matricula.numero} · ${p.matricula.categoria}ª cat.`
+}
+
+export const TIPO_VIVIENDA_ICON: Record<TipoVivienda, typeof Home> = { casa: Home, departamento: Building, ph: Building, local: Store }

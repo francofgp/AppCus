@@ -1,0 +1,218 @@
+import { useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router'
+import { Camera, CheckCircle2, ChevronRight, Eye, Gauge, Monitor, Package, Plus, Receipt, Trash2 } from 'lucide-react'
+import { ROLES } from '@/data/catalogo'
+import type { PasoId } from '@/data/types'
+import { fmtFecha } from '@/lib/dates'
+import { cn, formatARS } from '@/lib/utils'
+import { quitarMaterial, terminarTrabajo, toast, toggleTrabajoPublico } from '@/state/actions'
+import { useDemo } from '@/state/store'
+import { direccionCompleta, necesitaTramite, persona, totalPresupuesto, vinculosEn, vivienda } from '@/state/selectors'
+import { Screen, ScreenHeader, SignalChip } from '@/components/app/layout'
+import { PendienteBadge, RespaldoBadge, TipoIcon } from '@/components/bitacora/common'
+import { matriculaTexto, quienHizo, tipoLabel } from '@/lib/textos'
+import { FotoGrid } from '@/components/bitacora/Fotos'
+import { TramitePasos } from '@/components/bitacora/Tramite'
+import { CamaraSheet, MaterialSheet, PasoSheet, PruebaSheet } from '@/components/bitacora/TrabajoSheets'
+import { Button } from '@/components/ui/button'
+import { Avatar, Badge, Card, SectionTitle, Switch } from '@/components/ui/primitives'
+
+export function Trabajo() {
+  const { id = '' } = useParams()
+  const s = useDemo((st) => st)
+  const t = s.trabajos.find((x) => x.id === id)
+  const [sheet, setSheet] = useState<'camara' | 'material' | 'prueba' | null>(null)
+  const [paso, setPaso] = useState<PasoId | null>(null)
+  if (!t) return <Navigate to="/app" replace />
+  const v = vivienda(s, t.viviendaId)!
+  const firmante = persona(s, t.firmanteId)
+  const enEseMomento = vinculosEn(s.vinculos, t.viviendaId, t.fecha)
+  const presupuesto = s.presupuestos.find((p) => p.id === t.presupuestoId)
+  const enCurso = t.estado === 'en_curso'
+
+  return (
+    <Screen>
+      <ScreenHeader back={`/app/vivienda/${v.id}`} title={tipoLabel(t)} right={enCurso ? <SignalChip /> : undefined} />
+      <div className="flex flex-col gap-5 px-4">
+        <div>
+          <div className="flex items-start gap-3">
+            <TipoIcon tipo={t.tipo} className="size-12" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[19px] leading-snug font-extrabold">{t.titulo}</h2>
+              <Link to={`/app/vivienda/${v.id}`} className="mt-0.5 block text-[13.5px] text-muted underline-offset-2 hover:underline">
+                {direccionCompleta(v)}
+              </Link>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {enCurso ? <Badge tone="dark">En curso desde {fmtFecha(t.fecha)}</Badge> : <Badge>{t.fin ? `${fmtFecha(t.fecha)} – ${fmtFecha(t.fin)}` : fmtFecha(t.fecha)}</Badge>}
+            <RespaldoBadge respaldo={t.respaldo} />
+            {t.pendiente && <PendienteBadge />}
+          </div>
+          <p className="mt-3 text-[14.5px] leading-relaxed text-grafito-3">{t.descripcion}</p>
+        </div>
+
+        <Card className="divide-y divide-line">
+          <div className="flex items-center gap-3 p-3">
+            <Avatar name={quienHizo(t)} tone={t.hizo.quien === 'yo' ? 'gas' : 'neutral'} />
+            <div className="flex-1">
+              <p className="text-[12px] font-bold text-muted uppercase">Lo hizo</p>
+              <p className="text-[15px] font-bold">{quienHizo(t)}</p>
+            </div>
+          </div>
+          {firmante && (
+            <div className="flex items-center gap-3 p-3">
+              <Avatar name={firmante.nombre} tone="dark" />
+              <div className="flex-1">
+                <p className="text-[12px] font-bold text-muted uppercase">Firmó</p>
+                <p className="text-[15px] font-bold">{firmante.nombre}</p>
+                <p className="text-[12.5px] text-muted">{matriculaTexto(firmante)}</p>
+              </div>
+            </div>
+          )}
+          {enEseMomento.length > 0 && (
+            <div className="p-3">
+              <p className="text-[12px] font-bold text-muted uppercase">En ese momento</p>
+              <ul className="mt-1 flex flex-col gap-0.5 text-[14px]">
+                {enEseMomento.map((l) => (
+                  <li key={l.id}>
+                    <span className="text-muted">{ROLES[l.rol]}:</span> <b>{persona(s, l.personaId)?.nombre}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+
+        {necesitaTramite(t) && t.tramite && (
+          <section>
+            <SectionTitle>Trámite en Ecogas</SectionTitle>
+            <Card className="p-4">
+              <TramitePasos trabajo={t} onPaso={setPaso} />
+              {enCurso && (
+                <Link to={`/escritorio?v=${v.id}&carpeta=${t.id}`} className="mt-4 flex items-center gap-2 rounded-2xl bg-surface-2 px-3 py-2.5 text-[13.5px] font-semibold">
+                  <Monitor className="size-4 shrink-0" aria-hidden />
+                  <span className="flex-1">Armar la carpeta para subir en la PC</span>
+                  <ChevronRight className="size-4 text-muted" aria-hidden />
+                </Link>
+              )}
+            </Card>
+          </section>
+        )}
+
+        <section>
+          <SectionTitle
+            action={
+              <button type="button" onClick={() => setSheet('camara')} className="flex cursor-pointer items-center gap-1 text-[13px] font-bold text-grafito underline-offset-2 hover:underline">
+                <Camera className="size-4" aria-hidden /> Agregar
+              </button>
+            }
+          >
+            Fotos
+          </SectionTitle>
+          <FotoGrid trabajoId={t.id} />
+          {enCurso && (
+            <Button variant="gas" size="lg" block className="mt-3" onClick={() => setSheet('camara')}>
+              <Camera className="size-5" aria-hidden /> Sacar foto
+            </Button>
+          )}
+        </section>
+
+        <section>
+          <SectionTitle
+            action={
+              <button type="button" onClick={() => setSheet('material')} className="flex cursor-pointer items-center gap-1 text-[13px] font-bold text-grafito underline-offset-2 hover:underline">
+                <Plus className="size-4" aria-hidden /> Agregar
+              </button>
+            }
+          >
+            Materiales y accesorios
+          </SectionTitle>
+          {t.materiales.length ? (
+            <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface">
+              {t.materiales.map((m, i) => (
+                <li key={`${m.desc}-${i}`} className="flex items-center gap-3 px-3 py-2.5">
+                  <Package className="size-4 shrink-0 text-muted" aria-hidden />
+                  <span className="flex-1 text-[14px]">{m.desc}</span>
+                  <span className="text-[14px] font-bold tabular">
+                    {m.cant} {m.unidad}
+                  </span>
+                  {enCurso && (
+                    <button type="button" onClick={() => quitarMaterial(t.id, i)} aria-label={`Quitar ${m.desc}`} className="grid size-8 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2">
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-2xl border border-dashed border-line px-3 py-4 text-[14px] text-muted">Sin materiales cargados.</p>
+          )}
+        </section>
+
+        <section>
+          <SectionTitle>Prueba de hermeticidad</SectionTitle>
+          {t.prueba ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+              <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', t.prueba.resultado === 'ok' ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger')}>
+                <Gauge className="size-5" aria-hidden />
+              </span>
+              <div>
+                <p className="text-[14px] font-bold">
+                  {t.prueba.presion} · {t.prueba.minutos} min · {t.prueba.resultado === 'ok' ? 'sin caída' : 'con caída'}
+                </p>
+                <p className="text-[12.5px] text-muted">{fmtFecha(t.prueba.fecha)}</p>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setSheet('prueba')} className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-line px-3 py-3.5 text-left text-[14px] font-semibold hover:border-grafito-3">
+              <Gauge className="size-5 text-muted" aria-hidden /> Registrar la prueba
+            </button>
+          )}
+        </section>
+
+        {presupuesto && (
+          <Link to={`/app/presupuesto/${presupuesto.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 press-card">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2">
+              <Receipt className="size-5" aria-hidden />
+            </span>
+            <div className="flex-1">
+              <p className="text-[14px] font-bold">Presupuesto N° {presupuesto.numero}</p>
+              <p className="text-[12.5px] text-muted">{presupuesto.estado === 'aceptado' ? 'Aceptado' : 'Ver detalle'}</p>
+            </div>
+            <span className="text-[14px] font-bold tabular">{formatARS(totalPresupuesto(presupuesto.items))}</span>
+          </Link>
+        )}
+
+        <label className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3">
+          <span className="flex items-center gap-2.5">
+            <Eye className="size-5 text-muted" aria-hidden />
+            <span>
+              <span className="block text-[14px] font-bold">Mostrar en mi perfil</span>
+              <span className="block text-[12.5px] text-muted">Con las fotos que marques. Sin dirección ni nombres.</span>
+            </span>
+          </span>
+          <Switch checked={t.publico} onChange={() => toggleTrabajoPublico(t.id)} label="Mostrar en mi perfil" />
+        </label>
+
+        {enCurso && (
+          <Button
+            variant="outline"
+            block
+            onClick={() => {
+              terminarTrabajo(t.id)
+              toast('Trabajo terminado. Queda en la historia de la vivienda.', 'ok')
+            }}
+          >
+            <CheckCircle2 className="size-5" aria-hidden /> Terminar trabajo
+          </Button>
+        )}
+      </div>
+
+      <CamaraSheet trabajo={t} open={sheet === 'camara'} onClose={() => setSheet(null)} />
+      <MaterialSheet trabajoId={t.id} open={sheet === 'material'} onClose={() => setSheet(null)} />
+      <PruebaSheet trabajoId={t.id} open={sheet === 'prueba'} onClose={() => setSheet(null)} />
+      <PasoSheet trabajoId={t.id} paso={paso} onClose={() => setPaso(null)} />
+    </Screen>
+  )
+}

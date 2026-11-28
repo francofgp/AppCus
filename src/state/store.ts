@@ -1,0 +1,103 @@
+import { useRef, useSyncExternalStore } from 'react'
+import { PERSONAS, VINCULOS, VIVIENDAS, seedFotos, seedPresupuestos, seedTrabajos } from '@/data/seed'
+import type { Foto, Persona, Presupuesto, Trabajo, Vinculo, Vivienda } from '@/data/types'
+import { today } from '@/lib/dates'
+
+/**
+ * Estado de la demo. Vive en localStorage y se sincroniza entre pestañas: el celular, la PC
+ * y el perfil público ven lo mismo en vivo. Un día nuevo arranca una demo nueva.
+ */
+export type RolDemo = 'gasista' | 'propietario' | 'inmobiliaria'
+
+export type DemoState = {
+  version: number
+  day: string
+  entered: boolean
+  rol: RolDemo
+  /** Interruptor "Sin señal" del celular. Lo que se carga sin señal queda `pendiente`. */
+  offline: boolean
+  syncing: boolean
+  personas: Persona[]
+  viviendas: Vivienda[]
+  vinculos: Vinculo[]
+  trabajos: Trabajo[]
+  fotos: Foto[]
+  presupuestos: Presupuesto[]
+}
+
+const KEY = 'bitacora-demo'
+const VERSION = 1
+
+export function initialState(): DemoState {
+  const hoy = today()
+  return {
+    version: VERSION,
+    day: hoy,
+    entered: false,
+    rol: 'gasista',
+    offline: false,
+    syncing: false,
+    personas: PERSONAS,
+    viviendas: VIVIENDAS,
+    vinculos: VINCULOS,
+    trabajos: seedTrabajos(hoy),
+    fotos: seedFotos(hoy),
+    presupuestos: seedPresupuestos(hoy),
+  }
+}
+
+function load(): DemoState {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as DemoState
+      if (parsed.version === VERSION && parsed.day === today()) return { ...parsed, syncing: false }
+    }
+  } catch {
+    /* estado corrupto: se arranca de cero */
+  }
+  return initialState()
+}
+
+let state: DemoState = load()
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach((l) => l())
+
+export const getState = () => state
+
+export function setState(fn: (s: DemoState) => DemoState) {
+  state = fn(state)
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  } catch {
+    /* sin espacio (fotos pesadas): la demo sigue en memoria */
+  }
+  emit()
+}
+
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return
+  state = load()
+  emit()
+})
+
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => listeners.delete(l)
+}
+
+/**
+ * Los selectores pueden devolver arrays nuevos (filter, map): el resultado se guarda mientras
+ * el estado no cambie, así useSyncExternalStore recibe siempre el mismo valor y no entra en loop.
+ */
+export function useDemo<T>(select: (s: DemoState) => T): T {
+  const cache = useRef<{ s: DemoState; sel: (s: DemoState) => T; v: T } | null>(null)
+  const get = () => {
+    const c = cache.current
+    if (c && c.s === state && c.sel === select) return c.v
+    const v = select(state)
+    cache.current = { s: state, sel: select, v }
+    return v
+  }
+  return useSyncExternalStore(subscribe, get)
+}

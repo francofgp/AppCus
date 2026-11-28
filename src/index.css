@@ -1,0 +1,159 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/* Pantallas bajas (notebooks de 720-800 px de alto): el panel de la demo se compacta. */
+@custom-variant mid (@media (max-height: 1000px));
+@custom-variant short (@media (max-height: 820px));
+@custom-variant tiny (@media (max-height: 740px));
+
+/*
+  Bitácora: grafito cálido + el amarillo de la cañería de gas como único acento.
+  El amarillo nunca lleva texto blanco encima: sobre amarillo va grafito.
+  El rojo `plano` es solo para dibujar la cañería en el plano (convención de los planos de gas).
+*/
+@theme {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-grafito: #1f1d1a;
+  --color-grafito-2: #2c2925;
+  --color-grafito-3: #45403a;
+  --color-gas: #f2b705;
+  --color-gas-deep: #c79400;
+  --color-gas-soft: #fcefc2;
+  --color-plano: #c8372d;
+  --color-plano-vent: #2f7a4f;
+
+  --color-bg: #f4f1ea;
+  --color-surface: #fffdf8;
+  --color-surface-2: #ece7dd;
+  --color-fg: #1f1d1a;
+  --color-muted: #69625a;
+  --color-line: #ddd6c8;
+  --color-brand: #1f1d1a;
+  --color-brand-soft: #e9e4da;
+  --color-ok: #2f7a4f;
+  --color-ok-soft: #e1efe5;
+  --color-warn: #9a5a0c;
+  --color-warn-soft: #f8ead3;
+  --color-danger: #b23a2e;
+  --color-danger-soft: #f6e2de;
+  --color-info: #2f5d8a;
+  --color-info-soft: #e2ebf4;
+
+  --animate-blink: blink 1.2s ease-in-out infinite;
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg text-fg font-sans antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+button,
+[role='button'] {
+  @apply select-none;
+}
+
+/* En la capa base, para que las utilidades (outline-none, text-*) puedan pisarlo. */
+@layer base {
+  :where(a, button, input, select, textarea, [role='button'], [role='switch'], [role='tab'], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-gas-deep);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Títulos: Archivo ancho y pesado, como la rotulación de obra. */
+@utility font-display {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 0.98;
+}
+
+@utility font-wide {
+  font-stretch: 112%;
+}
+
+@utility press-row {
+  transition: background-color 120ms ease-out;
+  &:active {
+    background-color: var(--color-surface-2);
+    transition-duration: 0ms;
+  }
+}
+
+@utility press-card {
+  transition: transform 140ms ease-out;
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Superficie oscura: grafito con un brillo cálido. */
+.grafito-dark {
+  background-color: #1f1d1a;
+  background-image: radial-gradient(120% 140% at 0% 0%, rgb(242 183 5 / 0.14), transparent 55%), linear-gradient(135deg, #2c2925 0%, #1f1d1a 100%);
+}
+
+/* Cinta de obra: franjas grafito y amarillo, solo como detalle chico. */
+.cinta {
+  background-image: repeating-linear-gradient(-45deg, var(--color-gas) 0 10px, var(--color-grafito) 10px 20px);
+}
+
+/* Papel cuadriculado del plano. */
+.papel-plano {
+  background-color: #fffdf8;
+  background-image: linear-gradient(rgb(31 29 26 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(31 29 26 / 0.05) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
