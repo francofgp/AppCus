@@ -160,16 +160,26 @@ export function Escritorio() {
 
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[1280px] p-4 sm:p-6">
-          <label className="mb-4 block lg:hidden">
-            <span className="mb-1 block text-[12px] font-bold text-muted">Vivienda</span>
-            <select value={v.id} onChange={(e) => select(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-[15px]">
-              {s.viviendas.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {direccionCompleta(x)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="mb-4 flex items-end gap-2 lg:hidden">
+            <label className="min-w-0 flex-1">
+              <span className="mb-1 block text-[12px] font-bold text-muted">Vivienda</span>
+              <select value={v.id} onChange={(e) => select(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-[15px]">
+                {s.viviendas.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {direccionCompleta(x)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => setParams(mapa ? { v: v.id } : { v: v.id, vista: 'mapa' })}
+              aria-pressed={mapa}
+              className={cn('flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[14px] font-bold', mapa ? 'bg-grafito text-white' : 'border border-line bg-surface')}
+            >
+              <MapIcon className="size-4" aria-hidden /> Mapa
+            </button>
+          </div>
           {mapa ? (
             <div className="flex h-[calc(100dvh-150px)] flex-col">
               <h1 className="mb-3 font-display text-[30px]">Mapa de trabajos</h1>

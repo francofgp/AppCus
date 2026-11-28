@@ -41,7 +41,9 @@ Las vistas comparten el estado entre pestañas: con el celular en una pestaña y
 
 ## Cómo entrar
 
-No hay login real. **Entrar como Cuscus** salta el registro de ejemplo. Lo que cargues sin señal queda marcado y se
+No hay login real. **Entrar como Cuscus** salta el registro de ejemplo; si te registrás, la demo usa el nombre y la
+matrícula que elijas (la matrícula de ejemplo es siempre de 3ª). Lo cargado queda en el navegador también al día
+siguiente. Lo que cargues sin señal queda marcado y se
 "sube" al apagar el interruptor. **Reiniciar** (arriba) vuelve todo al principio.
 
 ## Stack
@@ -62,8 +64,12 @@ pnpm preview
 
 ## Deploy
 
-Vercel, proyecto `appcus` en la cuenta `francofgp` (plan Hobby): <https://appcus.vercel.app>. Con la integración Git
-conectada, cada push a `main` se publica; si no, `npx vercel@65.16.0 deploy --prod` desde la raíz. `vercel.json` manda todas las rutas a `index.html` (SPA) y
+Vercel, proyecto `appcus` en la cuenta `francofgp`: <https://appcus.vercel.app>. El repo está conectado: cada push a
+`main` se publica solo. A mano: `npx vercel@65.16.0 deploy --prod` desde la raíz (la CLI 66.x no arranca en Windows sin
+su binario nativo).
+
+El plan Hobby de Vercel es para uso personal y no comercial: alcanza para la demo. Si se vuelve un producto que cobra,
+hay que pasar a Pro o mudar el deploy. `vercel.json` manda todas las rutas a `index.html` (SPA) y
 agrega `X-Robots-Tag: noindex`; además hay meta robots y `public/robots.txt`.
 
 ## Notas

@@ -27,6 +27,7 @@ export function NuevoTrabajo() {
   const [quien, setQuien] = useState<(typeof QUIEN)[number]>(viejo ? 'No se sabe' : 'Yo')
   const [otro, setOtro] = useState('')
   const [firmanteId, setFirmanteId] = useState(matriculados[0]?.id ?? '')
+  const [firmanteOtro, setFirmanteOtro] = useState('')
   const [respaldo, setRespaldo] = useState<Respaldo>(viejo ? 'memoria' : 'documentos')
   const [numero, setNumero] = useState('')
   const [titulo, setTitulo] = useState('')
@@ -39,11 +40,16 @@ export function NuevoTrabajo() {
   const m3h = ARTEFACTOS.filter((a) => a.viviendaId === viviendaId && a.estado !== 'retirado').reduce((sum, a) => sum + a.potencia, 0) / 9300
   // 3ª categoría: solo vivienda unifamiliar con consumo total de hasta 5 m³/h.
   const fueraDe3ra = tramite && firmanteId === YO && v && (v.tipo !== 'casa' || m3h > 5)
+  // "Con número de Ecogas" solo con número: en un trabajo en curso todavía no hay trámite aprobado.
+  const opcionesRespaldo = (Object.keys(RESPALDOS) as Respaldo[]).filter((k) => k !== 'ecogas' || !enCurso)
+  const respaldoEfectivo: Respaldo = enCurso && respaldo === 'ecogas' ? 'documentos' : respaldo
+  const faltaNumero = respaldoEfectivo === 'ecogas' && !numero.trim()
+  const faltaFirmante = tramite && firmanteId === 'otro' && !firmanteOtro.trim()
 
   const guardar = () => {
     const hizo: QuienHizo = quien === 'Yo' ? { quien: 'yo' } : quien === 'Otro gasista' ? { quien: 'otro', nombre: otro.trim() || undefined } : { quien: 'desconocido' }
     let firmante: string | undefined
-    if (tramite && firmanteId === 'otro') firmante = otro.trim() ? crearPersona(otro.trim()) : undefined
+    if (tramite && firmanteId === 'otro') firmante = crearPersona(firmanteOtro.trim())
     else if (tramite) firmante = firmanteId
     const pasos: PasoTramite[] | undefined = tramite
       ? enCurso
@@ -52,7 +58,7 @@ export function NuevoTrabajo() {
             { id: 'parcial', estado: 'pendiente' },
             { id: 'final', estado: 'pendiente' },
           ]
-        : [{ id: 'final', estado: respaldo === 'ecogas' ? 'aprobado' : 'pendiente', numero: respaldo === 'ecogas' ? numero.trim() || undefined : undefined, fecha }]
+        : [{ id: 'final', estado: respaldoEfectivo === 'ecogas' ? 'aprobado' : 'pendiente', numero: respaldoEfectivo === 'ecogas' ? numero.trim() : undefined, fecha }]
       : undefined
     const id = crearTrabajo({
       viviendaId,
@@ -63,7 +69,7 @@ export function NuevoTrabajo() {
       estado: enCurso ? 'en_curso' : 'terminado',
       hizo,
       firmanteId: firmante,
-      respaldo,
+      respaldo: respaldoEfectivo,
       ambiente,
       tramite: pasos,
     })
@@ -120,11 +126,14 @@ export function NuevoTrabajo() {
                     {p.nombre} · Mat. {p.matricula!.numero} ({p.matricula!.categoria}ª)
                   </option>
                 ))}
-                <option value="otro">Otro (escribilo en "¿Quién lo hizo?")</option>
+                <option value="otro">Otro matriculado</option>
               </select>
               <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-5 -translate-y-1/2 text-muted" aria-hidden />
             </div>
           </Field>
+        )}
+        {tramite && firmanteId === 'otro' && (
+          <input className={inputClass} value={firmanteOtro} onChange={(e) => setFirmanteOtro(e.target.value)} placeholder="Nombre del matriculado que firmó" aria-label="Nombre del matriculado que firmó" />
         )}
         {fueraDe3ra && (
           <p role="alert" className="flex gap-2 rounded-2xl bg-warn-soft p-3 text-[13px] leading-snug text-warn">
@@ -136,10 +145,15 @@ export function NuevoTrabajo() {
           </p>
         )}
 
-        <Field label="Respaldo" hint={RESPALDOS[respaldo].texto}>
-          <Chips label="Respaldo" options={Object.values(RESPALDOS).map((r) => r.label)} value={RESPALDOS[respaldo].label} onChange={(l) => setRespaldo((Object.keys(RESPALDOS) as Respaldo[]).find((k) => RESPALDOS[k].label === l)!)} />
+        <Field label="Respaldo" hint={enCurso ? `${RESPALDOS[respaldoEfectivo].texto} El número de Ecogas se carga cuando aprueben el trámite.` : RESPALDOS[respaldoEfectivo].texto}>
+          <Chips
+            label="Respaldo"
+            options={opcionesRespaldo.map((k) => RESPALDOS[k].label)}
+            value={RESPALDOS[respaldoEfectivo].label}
+            onChange={(l) => setRespaldo((Object.keys(RESPALDOS) as Respaldo[]).find((k) => RESPALDOS[k].label === l)!)}
+          />
         </Field>
-        {respaldo === 'ecogas' && !enCurso && <input className={inputClass} value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Número de CTT o PIG" aria-label="Número de Ecogas" />}
+        {respaldoEfectivo === 'ecogas' && <input className={inputClass} value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Número de CTT o PIG (obligatorio)" aria-label="Número de Ecogas" />}
 
         <Field label="Título" hint="Opcional">
           <input className={inputClass} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={TIPOS_TRABAJO[tipo].label} />
@@ -151,8 +165,8 @@ export function NuevoTrabajo() {
           <textarea className={cn(inputClass, 'h-24 py-3')} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="Materiales, qué encontraste, qué quedó pendiente…" />
         </Field>
 
-        <Button variant="gas" size="lg" block disabled={!v} onClick={guardar}>
-          {v ? 'Guardar trabajo' : 'Elegí la vivienda'}
+        <Button variant="gas" size="lg" block disabled={!v || faltaNumero || faltaFirmante} onClick={guardar}>
+          {!v ? 'Elegí la vivienda' : faltaNumero ? 'Falta el número de Ecogas' : faltaFirmante ? 'Falta el nombre del matriculado' : 'Guardar trabajo'}
         </Button>
         <p className="-mt-2 text-center text-[12.5px] text-muted">Las fotos y los materiales se agregan en el paso siguiente.</p>
       </div>

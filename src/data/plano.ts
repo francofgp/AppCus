@@ -9,3 +9,6 @@ export const TRAMO_INFO: Record<Tramo, { texto: string; centro: { x: number; y: 
   D: { texto: 'Hasta el calefactor del living (existente)', centro: { x: 44, y: 53 } },
   E: { texto: 'Nuevo: hasta el calefactor del dormitorio 1', centro: { x: 67, y: 71 }, nuevo: true },
 }
+
+/** Lo que tiene que mostrar el parcial de la ampliación del plano de ejemplo: arranque en el medidor, la te y el tramo nuevo. */
+export const REQUERIDOS_PARCIAL: Tramo[] = ['A', 'D', 'E']

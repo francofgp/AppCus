@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router'
 import { ArrowRight, BadgeCheck, Building, HardHat, Home } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chips, DemoTag, Field, Wordmark, inputClass } from '@/components/ui/primitives'
-import { entrar, toast } from '@/state/actions'
+import { entrar, renombrar, setConMatricula, toast } from '@/state/actions'
+import { getState } from '@/state/store'
+import { YO } from '@/data/seed'
 import { cn } from '@/lib/utils'
 
 type Opcion = 'gasista' | 'propietario' | 'inmobiliaria'
@@ -24,6 +26,7 @@ export function Ingresar() {
   const [nombre, setNombre] = useState('')
 
   const comoCuscus = () => {
+    renombrar(YO, 'Cuscus')
     entrar('gasista')
     navigate('/app', { replace: true })
   }
@@ -33,7 +36,13 @@ export function Ingresar() {
       navigate(`/propietario?como=${rol}`)
       return
     }
-    comoCuscus()
+    // Se usan el nombre y la matrícula elegidos. En la demo, cualquier matrícula es la de 3ª de Cuscus para 2027.
+    renombrar(YO, nombre.trim() || 'Cuscus')
+    const conMatricula = matricula !== 'Sin matrícula'
+    if (conMatricula !== getState().conMatricula) setConMatricula(conMatricula)
+    if (conMatricula && matricula !== '3ª categoría') toast('En la demo, la matrícula de ejemplo es de 3ª categoría')
+    entrar('gasista')
+    navigate('/app', { replace: true })
   }
 
   return (

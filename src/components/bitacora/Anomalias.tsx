@@ -12,6 +12,8 @@ import { Sheet } from '@/components/ui/overlay'
 import { Badge, Chips, Field, inputClass, type BadgeTone } from '@/components/ui/primitives'
 import { PendienteBadge } from './common'
 
+const OTRA = 'Otra persona'
+
 function estadoTone(a: Anomalia): BadgeTone {
   if (a.estado === 'resuelta') return 'ok'
   return anomaliaVencida(a) || a.gravedad === 'principal' ? 'danger' : 'warn'
@@ -34,6 +36,9 @@ export function AnomaliaSheet({ id, onClose, soloLectura }: { id: string | null;
   const [quien, setQuien] = useState<string>()
   const actuales = a ? vinculosActuales(s.vinculos, a.viviendaId) : []
   const nombres = actuales.map((l) => persona(s, l.personaId)!.nombre)
+  const opciones = [...nombres, OTRA]
+  // El sheet se reusa entre anomalías (y viviendas, en la PC): un nombre elegido antes solo vale si está en esta lista.
+  const elegido = quien && opciones.includes(quien) ? quien : undefined
   return (
     <Sheet open={!!a} onClose={onClose} title="Anomalía">
       {a && (
@@ -62,11 +67,11 @@ export function AnomaliaSheet({ id, onClose, soloLectura }: { id: string | null;
               <dt className="text-muted">Qué se hizo</dt>
               <dd className="font-semibold">{a.accion}</dd>
             </div>
-            {a.avisadoA && (
+            {a.avisadoFecha && (
               <div className="flex justify-between gap-3 py-2">
                 <dt className="text-muted">Avisado a</dt>
                 <dd className="font-semibold">
-                  {persona(s, a.avisadoA)?.nombre} · {fmtFecha(a.avisadoFecha!)}
+                  {persona(s, a.avisadoA)?.nombre ?? OTRA} · {fmtFecha(a.avisadoFecha)}
                 </dd>
               </div>
             )}
@@ -85,17 +90,18 @@ export function AnomaliaSheet({ id, onClose, soloLectura }: { id: string | null;
               </div>
             )}
           </dl>
-          {!soloLectura && a.estado === 'detectada' && nombres.length > 0 && (
+          {!soloLectura && a.estado === 'detectada' && (
             <Field label="¿A quién le avisaste?">
-              <Chips label="Avisado a" options={nombres} value={quien} onChange={setQuien} />
+              <Chips label="Avisado a" options={opciones} value={elegido} onChange={setQuien} />
             </Field>
           )}
           {!soloLectura && a.estado === 'detectada' && (
             <Button
               block
-              disabled={!quien}
+              disabled={!elegido}
               onClick={() => {
-                avisarAnomalia(a.id, actuales[nombres.indexOf(quien!)].personaId)
+                avisarAnomalia(a.id, elegido === OTRA ? undefined : actuales[nombres.indexOf(elegido!)]?.personaId)
+                setQuien(undefined)
                 toast('Aviso registrado con la fecha de hoy', 'ok')
               }}
             >

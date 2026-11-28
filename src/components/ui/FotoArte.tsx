@@ -157,6 +157,21 @@ const ESCENAS: Record<ArteId, (etapa: Etapa) => ReactNode> = {
       <path d="M130 100h30" stroke={GAS} strokeWidth="5" />
     </>
   ),
+  chapa: () => (
+    <>
+      <rect x="0" y="0" width="160" height="120" fill="#d8d3c8" />
+      <rect x="26" y="18" width="108" height="84" rx="5" fill="#c9cdd1" stroke={METAL_OSC} strokeWidth="2" />
+      <circle cx="34" cy="26" r="2.5" fill={METAL_OSC} />
+      <circle cx="126" cy="26" r="2.5" fill={METAL_OSC} />
+      <circle cx="34" cy="94" r="2.5" fill={METAL_OSC} />
+      <circle cx="126" cy="94" r="2.5" fill={METAL_OSC} />
+      <rect x="40" y="28" width="52" height="7" rx="1.5" fill={TINTA} />
+      {[44, 54, 64, 74, 84].map((y, i) => (
+        <rect key={y} x="40" y={y} width={i % 2 ? 62 : 80} height="4" rx="1" fill={METAL_OSC} opacity="0.75" />
+      ))}
+      <rect x="100" y="28" width="26" height="14" rx="2" fill={GAS} />
+    </>
+  ),
   conducto: () => (
     <>
       <rect x="0" y="0" width="160" height="16" fill={PARED_SOMBRA} />

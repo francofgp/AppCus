@@ -5,6 +5,7 @@ import { fmtRelativa } from '@/lib/dates'
 import { formatARS } from '@/lib/utils'
 import { useDemo } from '@/state/store'
 import { avisos, direccionCompleta, persona, totalPresupuesto, vivienda } from '@/state/selectors'
+import { YO } from '@/data/seed'
 import { SignalChip } from '@/components/app/layout'
 import { PendienteBadge, TipoIcon, TramiteResumen } from '@/components/bitacora/common'
 import { Badge, Card, SectionTitle, Wordmark } from '@/components/ui/primitives'
@@ -31,7 +32,7 @@ export function Inicio() {
         </div>
       </div>
 
-      <h1 className="mt-6 font-display text-[28px]">Hola, Cuscus</h1>
+      <h1 className="mt-6 font-display text-[28px]">Hola, {s.personas.find((p) => p.id === YO)?.nombre ?? 'Cuscus'}</h1>
       <p className="mt-1 text-[14px] text-muted">
         {enCurso.length ? `Tenés ${enCurso.length} trabajo en curso.` : 'No tenés trabajos en curso.'} {s.viviendas.length} viviendas en tu bitácora.
       </p>

@@ -68,6 +68,9 @@ export function CatastroPanel({ viviendaId, hrefVivienda }: { viviendaId: string
   const eventos = catastroDe(s, viviendaId)
   const [open, setOpen] = useState(false)
   if (!v) return null
+  // Con 8 tramos, el último es la unidad de PH (DD-PP-LL-CC-SS-MMM-PPP-SSS).
+  const tramos = v.nomenclatura?.split('-') ?? []
+  const ph = tramos.length === 8 ? { parcela: tramos.slice(0, 7).join('-'), unidad: tramos[7] } : undefined
   return (
     <section>
       <SectionTitle
@@ -89,6 +92,11 @@ export function CatastroPanel({ viviendaId, hrefVivienda }: { viviendaId: string
             <p className="font-mono text-[14px] font-semibold">{v.nomenclatura ?? 'Sin cargar'}</p>
           </div>
         </div>
+        {ph && (
+          <p className="mt-2.5 rounded-xl bg-surface-2 p-2.5 text-[13px] leading-snug text-grafito-3">
+            Propiedad horizontal: la parcela <b className="font-mono">{ph.parcela}</b> es de todo el edificio y esta es la unidad <b className="font-mono">{ph.unidad}</b>. Las otras unidades del edificio comparten el lote.
+          </p>
+        )}
         <a href={MAPAS_CORDOBA} target="_blank" rel="noreferrer" className="mt-2.5 flex items-center gap-1 text-[13px] font-bold text-grafito underline underline-offset-2">
           Buscarla en Mapas Córdoba (Catastro Online) <ArrowUpRight className="size-3.5" aria-hidden />
         </a>

@@ -10,8 +10,9 @@ export function quienHizo(t: Trabajo, yo = 'Cuscus') {
 
 export const tipoLabel = (t: Trabajo) => TIPOS_TRABAJO[t.tipo].label
 
+/** Siempre devuelve texto: un firmante cargado a mano puede no tener matrícula. */
 export function matriculaTexto(p?: Persona) {
-  if (!p?.matricula) return undefined
+  if (!p?.matricula) return 'sin matrícula cargada'
   return `Mat. ${p.matricula.distribuidora} N° ${p.matricula.numero} · ${p.matricula.categoria}ª cat.`
 }
 

@@ -3,7 +3,7 @@ import { MATRICULA_2027, YO } from '@/data/seed'
 import { today } from '@/lib/dates'
 import { uid } from '@/lib/utils'
 import { getState, initialState, setState, type RolDemo } from './store'
-import { totalesCalculo } from './selectors'
+import { COLECCIONES_PENDIENTES, pendientes, totalesCalculo } from './selectors'
 
 /** Los avisos (toasts) se muestran en la pantalla que esté abierta. */
 export const toast = (text: string, tone: 'ok' | 'info' = 'info') => window.dispatchEvent(new CustomEvent('bitacora:toast', { detail: { text, tone } }))
@@ -29,19 +29,15 @@ export function setOffline(value: boolean) {
     setState((s) => ({ ...s, syncing: false }))
     return
   }
-  const s = getState()
-  const n = s.trabajos.filter((t) => t.pendiente).length + s.fotos.filter((f) => f.pendiente).length + s.viviendas.filter((v) => v.pendiente).length + s.anomalias.filter((a) => a.pendiente).length
+  const n = pendientes(getState())
   if (!n) return
   setState((st) => ({ ...st, syncing: true }))
   syncTimer = setTimeout(() => {
-    setState((st) => ({
-      ...st,
-      syncing: false,
-      trabajos: st.trabajos.map((t) => (t.pendiente ? { ...t, pendiente: false } : t)),
-      fotos: st.fotos.map((f) => (f.pendiente ? { ...f, pendiente: false } : f)),
-      viviendas: st.viviendas.map((v) => (v.pendiente ? { ...v, pendiente: false } : v)),
-      anomalias: st.anomalias.map((a) => (a.pendiente ? { ...a, pendiente: false } : a)),
-    }))
+    setState((st) => {
+      const next = { ...st, syncing: false } as Record<string, unknown> & typeof st
+      for (const k of COLECCIONES_PENDIENTES) next[k] = (st[k] as { pendiente?: boolean }[]).map((x) => (x.pendiente ? { ...x, pendiente: false } : x)) as never
+      return next
+    })
     toast(n === 1 ? 'Volvió la señal: se subió 1 cambio' : `Volvió la señal: se subieron ${n} cambios`, 'ok')
   }, 1500)
 }
@@ -64,8 +60,8 @@ export function cambiarVinculo(viviendaId: string, rol: Rol, nombre: string, des
   setState((s) => ({
     ...s,
     vinculos: [
-      ...s.vinculos.map((l) => (l.viviendaId === viviendaId && l.rol === rol && l.hasta === null ? { ...l, hasta: desde } : l)),
-      { id: uid('l'), viviendaId, personaId, rol, desde, hasta: null, evidencia },
+      ...s.vinculos.map((l) => (l.viviendaId === viviendaId && l.rol === rol && l.hasta === null ? { ...l, hasta: desde, pendiente: l.pendiente || offline() } : l)),
+      { id: uid('l'), viviendaId, personaId, rol, desde, hasta: null, evidencia, pendiente: offline() },
     ],
   }))
 }
@@ -116,14 +112,15 @@ export function crearPresupuesto(data: Pick<Presupuesto, 'viviendaId' | 'cliente
   setState((s) => ({
     ...s,
     presupuestos: [
-      { ...data, id, numero: Math.max(0, ...s.presupuestos.map((p) => p.numero)) + 1, fecha: today(), validezDias: 15, estado: 'borrador', items: [] },
+      { ...data, id, numero: Math.max(0, ...s.presupuestos.map((p) => p.numero)) + 1, fecha: today(), validezDias: 15, estado: 'borrador', items: [], pendiente: offline() },
       ...s.presupuestos,
     ],
   }))
   return id
 }
 
-const updatePresupuesto = (id: string, fn: (p: Presupuesto) => Presupuesto) => setState((s) => ({ ...s, presupuestos: s.presupuestos.map((p) => (p.id === id ? fn(p) : p)) }))
+const updatePresupuesto = (id: string, fn: (p: Presupuesto) => Presupuesto) =>
+  setState((s) => ({ ...s, presupuestos: s.presupuestos.map((p) => (p.id === id ? { ...fn(p), pendiente: p.pendiente || offline() } : p)) }))
 
 export const agregarItem = (id: string, item: ItemPresupuesto) => updatePresupuesto(id, (p) => ({ ...p, items: [...p.items, item] }))
 export const cambiarCantidad = (id: string, index: number, cant: number) =>
@@ -146,7 +143,8 @@ export function crearAnomalia(data: Omit<Anomalia, 'id' | 'estado' | 'pendiente'
 const updateAnomalia = (id: string, fn: (a: Anomalia) => Anomalia) =>
   setState((s) => ({ ...s, anomalias: s.anomalias.map((a) => (a.id === id ? { ...fn(a), pendiente: a.pendiente || offline() } : a)) }))
 
-export const avisarAnomalia = (id: string, personaId: string) => updateAnomalia(id, (a) => ({ ...a, estado: 'avisada', avisadoA: personaId, avisadoFecha: today() }))
+/** `personaId` vacío: se le avisó a alguien que no está cargado en la vivienda. */
+export const avisarAnomalia = (id: string, personaId?: string) => updateAnomalia(id, (a) => ({ ...a, estado: 'avisada', avisadoA: personaId, avisadoFecha: today() }))
 export const resolverAnomalia = (id: string) => updateAnomalia(id, (a) => ({ ...a, estado: 'resuelta', resueltaFecha: today() }))
 
 /** Subdivisión: del lote sale uno nuevo (se crea la vivienda). Unificación: otra vivienda se une a esta. */
@@ -159,7 +157,7 @@ export function registrarCatastro(tipo: 'subdivision' | 'unificacion', viviendaI
   }
   if (!otraId) return
   const evento = tipo === 'subdivision' ? { origen: [viviendaId], destino: [viviendaId, otraId] } : { origen: [viviendaId, otraId], destino: [viviendaId] }
-  setState((st) => ({ ...st, catastro: [...st.catastro, { id: uid('c'), tipo, fecha, ...evento }] }))
+  setState((st) => ({ ...st, catastro: [...st.catastro, { id: uid('c'), tipo, fecha, ...evento, pendiente: offline() }] }))
   return otraId
 }
 
@@ -194,18 +192,32 @@ export const actualizarTelefono = (personaId: string, telefono: string) =>
 
 export function crearCalculo(data: Pick<Calculo, 'titulo' | 'sistema'> & { trabajoId?: string }) {
   const id = uid('calc')
-  setState((s) => ({ ...s, calculos: [{ ...data, id, fecha: today(), tramos: [{ letra: 'A', largo: 0, diametro: '20 mm', accesorios: {} }] }, ...s.calculos] }))
+  setState((s) => ({ ...s, calculos: [{ ...data, id, fecha: today(), tramos: [{ letra: 'A', largo: 0, diametro: '20 mm', accesorios: {} }], pendiente: offline() }, ...s.calculos] }))
   return id
 }
 
-export const updateCalculo = (id: string, fn: (c: Calculo) => Calculo) => setState((s) => ({ ...s, calculos: s.calculos.map((c) => (c.id === id ? fn(c) : c)) }))
+export const updateCalculo = (id: string, fn: (c: Calculo) => Calculo) =>
+  setState((s) => ({ ...s, calculos: s.calculos.map((c) => (c.id === id ? { ...fn(c), pendiente: c.pendiente || offline() } : c)) }))
 
-/** Pasa la lista de materiales del cálculo al trabajo. */
+/** Suma la lista del cálculo a los materiales del trabajo (no pisa lo que ya estaba: suma cantidades iguales). Devuelve cuántos ítems tocó. */
 export function cargarCalculoEnTrabajo(calcId: string, trabajoId: string) {
   const c = getState().calculos.find((x) => x.id === calcId)
-  if (!c) return
+  if (!c) return 0
   const { canios, accesorios } = totalesCalculo(c)
-  updateTrabajo(trabajoId, (t) => ({ ...t, materiales: [...canios, ...accesorios].map((i) => ({ desc: i.desc, cant: i.cant, unidad: i.unidad })) }))
+  const items = [...canios, ...accesorios]
+  updateTrabajo(trabajoId, (t) => {
+    const materiales = [...t.materiales]
+    for (const i of items) {
+      const k = materiales.findIndex((m) => m.desc.toLowerCase() === i.desc.toLowerCase() && m.unidad === i.unidad)
+      if (k >= 0) materiales[k] = { ...materiales[k], cant: Math.round((materiales[k].cant + i.cant) * 10) / 10 }
+      else materiales.push({ desc: i.desc, cant: i.cant, unidad: i.unidad })
+    }
+    return { ...t, materiales }
+  })
+  return items.length
 }
+
+/** El nombre con el que alguien se registró en la demo. */
+export const renombrar = (personaId: string, nombre: string) => setState((s) => ({ ...s, personas: s.personas.map((p) => (p.id === personaId ? { ...p, nombre } : p)) }))
 
 export const cambiarEstadoPresupuesto = (id: string, estado: EstadoPresupuesto) => updatePresupuesto(id, (p) => ({ ...p, estado }))

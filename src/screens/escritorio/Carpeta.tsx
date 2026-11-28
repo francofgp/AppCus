@@ -12,12 +12,9 @@ import { EtapaBadge, FotoThumb, FotoViewer } from '@/components/bitacora/Fotos'
 import { TramitePasos } from '@/components/bitacora/Tramite'
 import { PasoSheet } from '@/components/bitacora/TrabajoSheets'
 import { Plano } from '@/components/ui/Plano'
-import { TRAMOS, TRAMO_INFO, type Tramo } from '@/data/plano'
+import { REQUERIDOS_PARCIAL, TRAMOS, TRAMO_INFO, type Tramo } from '@/data/plano'
 import { FotoArte } from '@/components/ui/FotoArte'
 import { Badge, Card, DemoTag } from '@/components/ui/primitives'
-
-/** Tramos que tiene que mostrar el parcial de esta ampliación: el arranque en el medidor, la te y el tramo nuevo. */
-const REQUERIDOS: Tramo[] = ['A', 'D', 'E']
 
 const archivo = (f: Foto, i: number) => `${f.tramo ?? 'X'}-${String(i + 1).padStart(2, '0')}-${normalize(f.ambiente).replace(/\s+/g, '-')}.jpg`
 
@@ -57,7 +54,10 @@ export function Carpeta({ trabajo, onBack }: { trabajo: Trabajo; onBack: () => v
   const pig = trabajo.tramite?.find((p) => p.id === 'pig')
   const kcal = ARTEFACTOS.filter((a) => a.viviendaId === v.id && a.estado !== 'retirado').reduce((sum, a) => sum + a.potencia, 0)
   const ordenadas = TRAMOS.flatMap((t) => fotos.filter((f) => f.tramo === t))
-  const faltan = REQUERIDOS.filter((t) => !fotos.some((f) => f.tramo === t && f.etapa !== 'antes'))
+  // Los tramos y los requeridos son del plano de ejemplo: solo valen si la vivienda tiene ese plano.
+  const conPlano = !!v.plano
+  const requeridos: Tramo[] = conPlano ? REQUERIDOS_PARCIAL : []
+  const faltan = requeridos.filter((t) => !fotos.some((f) => f.tramo === t && f.etapa !== 'antes'))
   const sinTramo = fotos.filter((f) => !f.tramo)
 
   return (
@@ -81,6 +81,27 @@ export function Carpeta({ trabajo, onBack }: { trabajo: Trabajo; onBack: () => v
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
+          {!conPlano && (
+            <Card className="p-4">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h3 className="text-[16px] font-bold">Parcial por fotos</h3>
+                <Badge tone="warn">Falta el plano</Badge>
+              </div>
+              <p className="text-[14px] leading-snug text-grafito-3">
+                Esta vivienda no tiene plano cargado. Subí el DWG o el PDF y marcá los tramos: el parcial por fotos se arma recorriendo la cañería desde el medidor, tramo por tramo.
+              </p>
+              {fotos.length > 0 ? (
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {fotos.map((f) => (
+                    <FotoThumb key={f.id} foto={f} onClick={() => setFoto(f.id)} />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 rounded-2xl border border-dashed border-line px-3 py-4 text-[14px] text-muted">Todavía no hay fotos de este trabajo.</p>
+              )}
+            </Card>
+          )}
+          {conPlano && (
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-[16px] font-bold">Parcial por fotos: del medidor hacia los artefactos</h3>
@@ -94,7 +115,7 @@ export function Carpeta({ trabajo, onBack }: { trabajo: Trabajo; onBack: () => v
             <ol className="mt-4 flex flex-col gap-3">
               {TRAMOS.map((t) => {
                 const list = fotos.filter((f) => f.tramo === t)
-                const requerido = REQUERIDOS.includes(t)
+                const requerido = requeridos.includes(t)
                 const falta = faltan.includes(t)
                 return (
                   <li key={t} onMouseEnter={() => setHighlight(t)} onMouseLeave={() => setHighlight(undefined)} className={cn('rounded-2xl border p-3 transition-colors', falta ? 'border-warn/40 bg-warn-soft/50' : 'border-line bg-surface')}>
@@ -123,6 +144,7 @@ export function Carpeta({ trabajo, onBack }: { trabajo: Trabajo; onBack: () => v
               </p>
             )}
           </Card>
+          )}
           <p className="flex gap-2 rounded-2xl bg-surface-2 p-3 text-[12.5px] leading-snug text-muted">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             El orden (desde el medidor) y marcar cada tramo en el plano es lo que piden las distribuidoras que lo publican. El formato y el tamaño de las fotos que pide Ecogas, a confirmar.

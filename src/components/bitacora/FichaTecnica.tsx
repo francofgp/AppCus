@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { Gauge, Package, Wind } from 'lucide-react'
+import { FotoArte } from '@/components/ui/FotoArte'
+import { Sheet } from '@/components/ui/overlay'
 import { ARTEFACTOS, VENTILACIONES } from '@/data/seed'
 import { fmtFecha } from '@/lib/dates'
 import { formatNumber } from '@/lib/utils'
@@ -24,7 +27,9 @@ function Dato({ label, value, hint }: { label: string; value: string; hint?: str
 export function FichaTecnica({ viviendaId }: { viviendaId: string }) {
   const v = useDemo((s) => vivienda(s, viviendaId))
   const prueba = useDemo((s) => trabajosDe(s, viviendaId).find((t) => t.prueba))
+  const [chapa, setChapa] = useState<string | null>(null)
   if (!v) return null
+  const conChapa = ARTEFACTOS.find((a) => a.id === chapa)
   const artefactos = ARTEFACTOS.filter((a) => a.viviendaId === viviendaId)
   const ventilaciones = VENTILACIONES.filter((x) => x.viviendaId === viviendaId)
   const activos = artefactos.filter((a) => a.estado !== 'retirado')
@@ -46,9 +51,16 @@ export function FichaTecnica({ viviendaId }: { viviendaId: string }) {
           <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface">
             {artefactos.map((a) => (
               <li key={a.id} className="flex items-center gap-3 px-3 py-2.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-grafito-3">
-                  <Package className="size-4" aria-hidden />
-                </span>
+                {a.chapa ? (
+                  <button type="button" onClick={() => setChapa(a.id)} className="h-9 w-12 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-line press-card">
+                    <FotoArte foto={{ arte: 'chapa', etapa: 'despues', ambiente: a.ambiente }} decorativa />
+                    <span className="sr-only">Ver la chapa de {a.tipo}</span>
+                  </button>
+                ) : (
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-grafito-3">
+                    <Package className="size-4" aria-hidden />
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-bold">{a.tipo}</p>
                   <p className="text-[12.5px] text-muted">
@@ -106,6 +118,22 @@ export function FichaTecnica({ viviendaId }: { viviendaId: string }) {
           </ul>
         </section>
       )}
+      <Sheet open={!!conChapa} onClose={() => setChapa(null)} title={conChapa ? `Chapa: ${conChapa.tipo}` : 'Chapa'}>
+        {conChapa && (
+          <div className="flex flex-col gap-3">
+            <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-surface-2">
+              <FotoArte foto={{ arte: 'chapa', etapa: 'despues', ambiente: conChapa.ambiente }} etiqueta />
+            </div>
+            <dl className="divide-y divide-line rounded-2xl border border-line bg-surface px-3">
+              <Dato label="Marca" value={conChapa.marca} />
+              {conChapa.modelo && <Dato label="Modelo" value={conChapa.modelo} />}
+              <Dato label="Potencia" value={`${formatNumber(conChapa.potencia)} kcal/h`} />
+              <Dato label="Ambiente" value={conChapa.ambiente} />
+            </dl>
+            <p className="text-[12.5px] text-muted">En la app de verdad, la foto de la chapa sirve para leer marca, modelo y matrícula de aprobación sin tener que copiarlos.</p>
+          </div>
+        )}
+      </Sheet>
     </div>
   )
 }

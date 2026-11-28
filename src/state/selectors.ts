@@ -88,11 +88,10 @@ export function historia(s: DemoState, viviendaId: string): EventoHistoria[] {
 
 export const necesitaTramite = (t: Trabajo) => TIPOS_TRABAJO[t.tipo].tramite
 
-export const pendientes = (s: DemoState) =>
-  s.trabajos.filter((t) => t.pendiente).length +
-  s.fotos.filter((f) => f.pendiente).length +
-  s.viviendas.filter((v) => v.pendiente).length +
-  s.anomalias.filter((a) => a.pendiente).length
+/** Colecciones que se pueden cargar sin señal y quedan "pendientes" hasta que vuelve. */
+export const COLECCIONES_PENDIENTES = ['trabajos', 'fotos', 'viviendas', 'anomalias', 'vinculos', 'presupuestos', 'catastro', 'calculos'] as const
+
+export const pendientes = (s: DemoState) => COLECCIONES_PENDIENTES.reduce((n, k) => n + (s[k] as { pendiente?: boolean }[]).filter((x) => x.pendiente).length, 0)
 
 /** Metros de caño por diámetro y accesorios por tipo y diámetro: lo que va al pedido del corralón. */
 export function totalesCalculo(c: Calculo) {

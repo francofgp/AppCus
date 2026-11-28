@@ -32,6 +32,7 @@ export function Mapa({ onSelect, className }: { onSelect: (viviendaId: string) =
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const layer = useRef<L.LayerGroup | null>(null)
+  const encuadre = useRef<string | null>(null)
   const select = useRef(onSelect)
   useEffect(() => {
     select.current = onSelect
@@ -60,6 +61,7 @@ export function Mapa({ onSelect, className }: { onSelect: (viviendaId: string) =
     return () => {
       m.remove()
       map.current = null
+      encuadre.current = null
     }
   }, [])
 
@@ -75,13 +77,28 @@ export function Mapa({ onSelect, className }: { onSelect: (viviendaId: string) =
         iconSize: [22, 22],
         iconAnchor: [11, 11],
       })
+      // Texto plano (textContent), nunca HTML: la dirección y el título los escribe el usuario.
+      const tip = document.createElement('div')
+      const b = document.createElement('b')
+      b.textContent = v.direccion
+      tip.append(b)
+      if (ultimo) {
+        const linea = document.createElement('div')
+        linea.textContent = ultimo.titulo
+        tip.append(linea)
+      }
       L.marker([v.gps.lat, v.gps.lng], { icon, title: v.direccion, keyboard: true })
-        .bindTooltip(`<b>${v.direccion}</b>${ultimo ? `<br/>${ultimo.titulo}` : ''}`, { direction: 'top', offset: [0, -10] })
+        .bindTooltip(tip, { direction: 'top', offset: [0, -10] })
         .on('click', () => select.current(v.id))
         .addTo(g)
     }
-    if (puntos.length) m.fitBounds(L.latLngBounds(puntos.map((p) => [p.v.gps.lat, p.v.gps.lng])), { padding: [36, 36], maxZoom: 16 })
-  }, [puntos])
+    // Se reencuadra al abrir y al cambiar el filtro; no con cualquier cambio del estado (perdería el zoom de la persona).
+    const filtro = [...activos].sort().join()
+    if (puntos.length && encuadre.current !== filtro) {
+      encuadre.current = filtro
+      m.fitBounds(L.latLngBounds(puntos.map((p) => [p.v.gps.lat, p.v.gps.lng])), { padding: [36, 36], maxZoom: 16 })
+    }
+  }, [puntos, activos])
 
   const toggle = (f: Filtro) =>
     setActivos((prev) => {

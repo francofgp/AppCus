@@ -46,7 +46,7 @@ export function Presupuestos() {
           ))}
         </ul>
         <p className="mt-4 rounded-2xl bg-surface-2 p-3 text-[12.5px] leading-snug text-muted">
-          La mano de obra sale de la lista del Círculo Argentino de Gasistas y Plomeros (AMBA, junio de 2026), como ejemplo. Los materiales tienen precios inventados. La calculadora de cañerías con tu planilla llega en la próxima tanda.
+          La mano de obra sale de la lista del Círculo Argentino de Gasistas y Plomeros (AMBA, junio de 2026), como ejemplo. Los materiales tienen precios inventados. Para la lista de materiales está la calculadora (en el inicio); el cálculo de diámetros espera tu planilla.
         </p>
       </div>
     </div>

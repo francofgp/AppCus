@@ -18,7 +18,7 @@ const ARTES_EJEMPLO: ArteId[] = ['canio-nuevo', 'pared-abierta', 'manometro', 'c
 /** Achica la foto antes de guardarla: el localStorage de la demo tiene poco lugar. */
 async function comprimir(file: File) {
   const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, 720 / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
@@ -260,7 +260,7 @@ export function PasoSheet({ trabajoId, paso, onClose }: { trabajoId: string; pas
               onClose()
             }}
           >
-            Lo presenté en Ecogas
+            Se presentó en Ecogas
           </Button>
           <Field label="Número de trámite aprobado" hint="Es el dato que vale: cualquiera lo puede verificar.">
             <input className={inputClass} value={numero} onChange={(e) => setNumero(e.target.value)} placeholder={paso === 'final' ? 'CTT …' : 'N° …'} />

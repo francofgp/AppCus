@@ -68,18 +68,49 @@ export function ScreenRoot({ children, className }: { children: ReactNode; class
   )
 }
 
-function useEscape(open: boolean, onClose: () => void) {
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Esc cierra; al abrir, el foco entra al diálogo y Tab no se escapa; al cerrar, vuelve a donde estaba.
+ */
+function useDialogo(open: boolean, onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null)
+  const cerrar = useRef(onClose)
+  useEffect(() => {
+    cerrar.current = onClose
+  })
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const previo = document.activeElement as HTMLElement | null
+    const raf = requestAnimationFrame(() => ref.current?.focus())
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return cerrar.current()
+      if (e.key !== 'Tab' || !ref.current) return
+      const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('keydown', onKey)
+      previo?.focus?.()
+    }
+  }, [open])
+  return ref
 }
 
 export function Sheet({ open, onClose, children, title, className }: { open: boolean; onClose: () => void; children: ReactNode; title: string; className?: string }) {
   const el = useContext(OverlayContext)
-  useEscape(open, onClose)
+  const ref = useDialogo(open, onClose)
   if (!el) return null
   return createPortal(
     <AnimatePresence>
@@ -93,10 +124,12 @@ export function Sheet({ open, onClose, children, title, className }: { open: boo
             onClick={onClose}
           />
           <motion.div
+            ref={ref}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className={cn('absolute inset-x-0 bottom-0 mx-auto max-h-[90%] max-w-2xl overflow-y-auto rounded-t-[28px] bg-surface px-5 pt-3 pb-[max(var(--sab,0px),20px)] shadow-2xl no-scrollbar', className)}
+            className={cn('absolute inset-x-0 bottom-0 mx-auto outline-none max-h-[90%] max-w-2xl overflow-y-auto rounded-t-[28px] bg-surface px-5 pt-3 pb-[max(var(--sab,0px),20px)] shadow-2xl no-scrollbar', className)}
             initial={{ y: '100%' }}
             animate={{ y: 0, transition: { duration: 0.32, ease: EASE_DRAWER } }}
             exit={{ y: '100%', transition: { duration: 0.2, ease: EASE_DRAWER } }}
@@ -120,7 +153,7 @@ export function Sheet({ open, onClose, children, title, className }: { open: boo
 /** Panel lateral para la PC (en pantallas chicas ocupa todo el ancho). */
 export function Drawer({ open, onClose, children, title, className }: { open: boolean; onClose: () => void; children: ReactNode; title: string; className?: string }) {
   const el = useContext(OverlayContext)
-  useEscape(open, onClose)
+  const ref = useDialogo(open, onClose)
   if (!el) return null
   return createPortal(
     <AnimatePresence>
@@ -134,10 +167,12 @@ export function Drawer({ open, onClose, children, title, className }: { open: bo
             onClick={onClose}
           />
           <motion.div
+            ref={ref}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className={cn('absolute inset-y-0 right-0 flex w-full max-w-lg flex-col bg-surface shadow-2xl', className)}
+            className={cn('absolute inset-y-0 right-0 flex w-full max-w-lg flex-col bg-surface shadow-2xl outline-none', className)}
             initial={{ x: '100%' }}
             animate={{ x: 0, transition: { duration: 0.3, ease: EASE_DRAWER } }}
             exit={{ x: '100%', transition: { duration: 0.2, ease: EASE_DRAWER } }}

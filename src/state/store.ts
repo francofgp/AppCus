@@ -33,7 +33,7 @@ export type DemoState = {
 }
 
 const KEY = 'bitacora-demo'
-const VERSION = 2
+const VERSION = 3
 
 export function initialState(): DemoState {
   const hoy = today()
@@ -64,7 +64,8 @@ function load(): DemoState {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState
-      if (parsed.version === VERSION && parsed.day === today()) return { ...parsed, syncing: false }
+      // Lo cargado se conserva entre días: solo se arranca de cero si cambia la forma de los datos (VERSION).
+      if (parsed.version === VERSION) return { ...parsed, syncing: false }
     }
   } catch {
     /* estado corrupto: se arranca de cero */
@@ -78,12 +79,19 @@ const emit = () => listeners.forEach((l) => l())
 
 export const getState = () => state
 
+let avisoSinLugar = false
+
 export function setState(fn: (s: DemoState) => DemoState) {
   state = fn(state)
   try {
     localStorage.setItem(KEY, JSON.stringify(state))
+    avisoSinLugar = false
   } catch {
-    /* sin espacio (fotos pesadas): la demo sigue en memoria */
+    // Sin espacio (muchas fotos): la demo sigue en memoria, pero se avisa una vez porque al recargar se pierde.
+    if (!avisoSinLugar) {
+      avisoSinLugar = true
+      window.dispatchEvent(new CustomEvent('bitacora:toast', { detail: { text: 'Se llenó el lugar de la demo en este navegador: lo último no se guarda al recargar. Borrá alguna foto o reiniciá.', tone: 'info' } }))
+    }
   }
   emit()
 }

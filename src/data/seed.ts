@@ -44,7 +44,18 @@ export const VIVIENDAS: Vivienda[] = [
     medidor: { numero: '0-482113', ubicacion: 'Gabinete sobre la línea municipal, a la izquierda del portón' },
     plano: 'mendoza',
   },
-  { id: 'v-sarmiento', direccion: 'Bv. Sarmiento 820', unidad: '3° B', localidad: 'Villa María', barrio: 'Centro', tipo: 'departamento', gps: { lat: -32.4093, lng: -63.2405 }, medidor: { numero: '0-519870', ubicacion: 'Batería de medidores, planta baja' } },
+  {
+    id: 'v-sarmiento',
+    direccion: 'Bv. Sarmiento 820',
+    unidad: '3° B',
+    localidad: 'Villa María',
+    barrio: 'Centro',
+    tipo: 'departamento',
+    gps: { lat: -32.4093, lng: -63.2405 },
+    // Propiedad horizontal: la parcela es del edificio y el último tramo es la unidad.
+    nomenclatura: '16-04-22-01-01-012-004-012',
+    medidor: { numero: '0-519870', ubicacion: 'Batería de medidores, planta baja' },
+  },
   { id: 'v-villanueva', direccion: 'San Martín 340', localidad: 'Villa Nueva', barrio: 'Centro', tipo: 'casa', gps: { lat: -32.4335, lng: -63.2478 }, medidor: { numero: '0-301455', ubicacion: 'Pilar en el frente' } },
   { id: 'v-catamarca', direccion: 'Catamarca 2210', localidad: 'Villa María', barrio: 'Palermo', tipo: 'casa', gps: { lat: -32.4202, lng: -63.2551 }, nomenclatura: '16-04-22-02-03-118-007' },
   {
@@ -432,13 +443,13 @@ export function seedFotos(hoy = today()): Foto[] {
 }
 
 export const ARTEFACTOS: Artefacto[] = [
-  { id: 'a-1', viviendaId: 'v-mendoza', tipo: 'Cocina 4 hornallas con horno', marca: 'Longvie', potencia: 10000, ambiente: 'Cocina', estado: 'funcionando', desde: '2016-04-20' },
+  { id: 'a-1', viviendaId: 'v-mendoza', tipo: 'Cocina 4 hornallas con horno', marca: 'Longvie', modelo: '13601 (ejemplo)', potencia: 10000, ambiente: 'Cocina', estado: 'funcionando', desde: '2016-04-20', chapa: true },
   { id: 'a-2', viviendaId: 'v-mendoza', tipo: 'Calefón 12 l/min', marca: 'Orbis', potencia: 18000, ambiente: 'Lavadero', tiro: 'Natural', estado: 'retirado', desde: '2016-04-20' },
-  { id: 'a-3', viviendaId: 'v-mendoza', tipo: 'Termotanque 80 l', marca: 'Orbis', potencia: 6500, ambiente: 'Lavadero', tiro: 'Natural', estado: 'funcionando', desde: '2019-06-01' },
-  { id: 'a-4', viviendaId: 'v-mendoza', tipo: 'Calefactor de tiro balanceado', marca: 'Eskabe', potencia: 3000, ambiente: 'Living', tiro: 'Balanceado', estado: 'funcionando', desde: '2016-04-20' },
-  { id: 'a-5', viviendaId: 'v-mendoza', tipo: 'Calefactor de tiro balanceado', marca: 'Eskabe', potencia: 2500, ambiente: 'Dormitorio 1', tiro: 'Balanceado', estado: 'en_instalacion', desde: today() },
-  { id: 'a-6', viviendaId: 'v-sarmiento', tipo: 'Termotanque 80 l', marca: 'Orbis', potencia: 6500, ambiente: 'Lavadero', tiro: 'Natural', estado: 'funcionando', desde: '2018-01-01' },
-  { id: 'a-7', viviendaId: 'v-gpaz', tipo: 'Cocina 4 hornallas con horno', marca: 'Longvie', potencia: 10000, ambiente: 'Cocina', estado: 'funcionando', desde: '2024-10-12' },
+  { id: 'a-3', viviendaId: 'v-mendoza', tipo: 'Termotanque 80 l', marca: 'Orbis', modelo: '980 (ejemplo)', potencia: 6500, ambiente: 'Lavadero', tiro: 'Natural', estado: 'funcionando', desde: '2019-06-01', chapa: true },
+  { id: 'a-4', viviendaId: 'v-mendoza', tipo: 'Calefactor de tiro balanceado', marca: 'Eskabe', modelo: 'TB 3000 (ejemplo)', potencia: 3000, ambiente: 'Living', tiro: 'Balanceado', estado: 'funcionando', desde: '2016-04-20', chapa: true },
+  { id: 'a-5', viviendaId: 'v-mendoza', tipo: 'Calefactor de tiro balanceado', marca: 'Eskabe', modelo: 'TB 2500 (ejemplo)', potencia: 2500, ambiente: 'Dormitorio 1', tiro: 'Balanceado', estado: 'en_instalacion', desde: today(), chapa: true },
+  { id: 'a-6', viviendaId: 'v-sarmiento', tipo: 'Termotanque 80 l', marca: 'Orbis', potencia: 6500, ambiente: 'Lavadero', tiro: 'Natural', estado: 'funcionando', desde: '2018-01-01', chapa: true },
+  { id: 'a-7', viviendaId: 'v-gpaz', tipo: 'Cocina 4 hornallas con horno', marca: 'Longvie', potencia: 10000, ambiente: 'Cocina', estado: 'funcionando', desde: '2024-10-12', chapa: true },
 ]
 
 export const VENTILACIONES: Ventilacion[] = [

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Calculator, ChevronRight, ImageDown, Minus, PackageCheck, Plus, Printer, Trash2 } from 'lucide-react'
 import { ACCESORIOS, SISTEMAS } from '@/data/catalogo'
@@ -14,7 +15,49 @@ import { Button } from '@/components/ui/button'
 import { Badge, Chips, SectionTitle, inputClass } from '@/components/ui/primitives'
 
 const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+/** La letra que sigue a la última usada (E → F); si no hay, la primera libre. Nunca repite: es la key del tramo. */
+const siguienteLetra = (usadas: string[]) => {
+  const max = Math.max(-1, ...usadas.map((l) => LETRAS.indexOf(l)))
+  const sig = LETRAS[max + 1]
+  return sig && !usadas.includes(sig) ? sig : ([...LETRAS].find((l) => !usadas.includes(l)) ?? '?')
+}
 const CORTO: Record<string, string> = { 'Llave de paso': 'Llave', 'Transición a rosca': 'Transición' }
+
+const aTexto = (n: number) => (n ? String(n).replace('.', ',') : '')
+
+/** "3,5" → 3.5. Acepta coma o punto y descarta lo que no sea número. */
+const aNumero = (s: string) => {
+  const limpio = s.replace(/\./g, ',').replace(/[^\d,]/g, '')
+  const [ent, ...dec] = limpio.split(',')
+  return Number(`${ent || '0'}.${dec.join('') || '0'}`) || 0
+}
+
+/** El texto se guarda tal cual mientras se escribe ("3," es válido a medio camino); el número va aparte. */
+function LargoInput({ value, letra, onChange }: { value: number; letra: string; onChange: (n: number) => void }) {
+  const [texto, setTexto] = useState(() => aTexto(value))
+  const [ultimo, setUltimo] = useState(value)
+  if (value !== ultimo) {
+    setUltimo(value)
+    if (aNumero(texto) !== value) setTexto(aTexto(value))
+  }
+  return (
+    <input
+      className={cn(inputClass, 'h-10 w-24 text-right tabular')}
+      inputMode="decimal"
+      value={texto}
+      placeholder="0"
+      onChange={(e) => {
+        const t = e.target.value.replace(/\./g, ',').replace(/[^\d,]/g, '')
+        setTexto(t)
+        const n = aNumero(t)
+        setUltimo(n)
+        onChange(n)
+      }}
+      onBlur={() => setTexto(aTexto(aNumero(texto)))}
+      aria-label={`Largo del tramo ${letra} en metros`}
+    />
+  )
+}
 
 function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
   return (
@@ -66,19 +109,12 @@ function Editor({ c }: { c: Calculo }) {
         <SectionTitle>Tramos</SectionTitle>
         <ol className="flex flex-col gap-3">
           {c.tramos.map((t, i) => (
-            <li key={i} className="rounded-2xl border border-line bg-surface p-3">
+            <li key={t.letra} className="rounded-2xl border border-line bg-surface p-3">
               <div className="flex items-center gap-2">
                 <span className="grid size-8 place-items-center rounded-full border-2 border-plano text-[13px] font-extrabold text-plano">{t.letra}</span>
                 <label className="flex flex-1 items-center gap-2">
                   <span className="text-[13px] font-bold text-grafito-3">Largo</span>
-                  <input
-                    className={cn(inputClass, 'h-10 w-24 text-right tabular')}
-                    inputMode="decimal"
-                    value={t.largo ? String(t.largo).replace('.', ',') : ''}
-                    placeholder="0"
-                    onChange={(e) => setTramo(i, (x) => ({ ...x, largo: Number(e.target.value.replace(',', '.').replace(/[^\d.]/g, '')) || 0 }))}
-                    aria-label={`Largo del tramo ${t.letra} en metros`}
-                  />
+                  <LargoInput value={t.largo} letra={t.letra} onChange={(largo) => setTramo(i, (x) => ({ ...x, largo }))} />
                   <span className="text-[13px] text-muted">m</span>
                 </label>
                 {c.tramos.length > 1 && (
@@ -104,7 +140,9 @@ function Editor({ c }: { c: Calculo }) {
           variant="outline"
           block
           className="mt-3"
-          onClick={() => updateCalculo(c.id, (x) => ({ ...x, tramos: [...x.tramos, { letra: LETRAS[x.tramos.length] ?? '?', largo: 0, diametro: diametros[0], accesorios: {} }] }))}
+          onClick={() =>
+            updateCalculo(c.id, (x) => ({ ...x, tramos: [...x.tramos, { letra: siguienteLetra(x.tramos.map((t) => t.letra)), largo: 0, diametro: diametros[0], accesorios: {} }] }))
+          }
         >
           <Plus className="size-4" aria-hidden /> Agregar tramo
         </Button>
@@ -142,11 +180,11 @@ function Editor({ c }: { c: Calculo }) {
           size="lg"
           block
           onClick={() => {
-            cargarCalculoEnTrabajo(c.id, trabajo.id)
-            toast('Materiales cargados en el trabajo', 'ok')
+            const n = cargarCalculoEnTrabajo(c.id, trabajo.id)
+            toast(n ? `Se sumaron ${n} ítems a los materiales del trabajo (lo que ya estaba queda)` : 'El cálculo no tiene materiales todavía', 'ok')
           }}
         >
-          <PackageCheck className="size-5" aria-hidden /> Cargar en el trabajo
+          <PackageCheck className="size-5" aria-hidden /> Sumar al trabajo
         </Button>
       )}
       <p className="text-[12px] leading-snug text-muted">Sin precios: es para pedirle cotización a la tienda. Los diámetros y accesorios son de ejemplo.</p>

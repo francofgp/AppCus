@@ -42,6 +42,7 @@ export type Vinculo = {
   desde: string
   hasta: string | null
   evidencia?: string
+  pendiente?: boolean
 }
 
 export type TipoTrabajo = 'instalacion' | 'ampliacion' | 'rehabilitacion' | 'reparacion' | 'service' | 'artefacto' | 'terceros'
@@ -96,6 +97,7 @@ export type ArteId =
   | 'termotanque'
   | 'cocina'
   | 'conducto'
+  | 'chapa'
 
 export type Foto = {
   id: string
@@ -127,6 +129,9 @@ export type Artefacto = {
   tiro?: string
   estado: 'funcionando' | 'en_instalacion' | 'retirado'
   desde: string
+  /** Hay foto de la chapa (marca, modelo, matrícula de aprobación). */
+  chapa?: boolean
+  modelo?: string
 }
 
 export type Ventilacion = { id: string; viviendaId: string; ambiente: string; tipo: string; medida: string }
@@ -161,6 +166,7 @@ export type EventoCatastro = {
   origen: string[]
   destino: string[]
   nota?: string
+  pendiente?: boolean
 }
 
 /** Quién más puede ver la carpeta de una vivienda (adelanto: la regla real se decide después). */
@@ -193,7 +199,7 @@ export type SistemaCanio = 'Epoxi' | 'Sigas' | 'Fusiogas' | 'Termofusión 3'
 
 export type TramoCalculo = { letra: string; largo: number; diametro: string; accesorios: Record<string, number> }
 
-export type Calculo = { id: string; titulo: string; trabajoId?: string; sistema: SistemaCanio; tramos: TramoCalculo[]; fecha: string }
+export type Calculo = { id: string; titulo: string; trabajoId?: string; sistema: SistemaCanio; tramos: TramoCalculo[]; fecha: string; pendiente?: boolean }
 
 export type ItemPresupuesto = { desc: string; cant: number; unidad: string; precio: number; tipo: 'material' | 'mano' }
 
@@ -210,4 +216,5 @@ export type Presupuesto = {
   validezDias: number
   estado: EstadoPresupuesto
   items: ItemPresupuesto[]
+  pendiente?: boolean
 }

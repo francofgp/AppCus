@@ -135,6 +135,10 @@ function CambioSheet({ viviendaId, open, onClose }: { viviendaId: string; open: 
   const [desde, setDesde] = useState(today())
   const [evidencia, setEvidencia] = useState<(typeof EVIDENCIAS)[number]>()
   const rolId = (Object.keys(ROLES) as Rol[]).find((r) => ROLES[r] === rol)!
+  // El cambio no puede ser anterior al vínculo vigente de ese rol (quedaría con "hasta" antes de "desde").
+  const vigente = useDemo((s) => s.vinculos.find((l) => l.viviendaId === viviendaId && l.rol === rolId && l.hasta === null))
+  const minimo = vigente?.desde
+  const fechaInvalida = !!minimo && desde < minimo
   const guardar = () => {
     cambiarVinculo(viviendaId, rolId, nombre.trim(), desde, evidencia)
     toast('Cambio registrado. El anterior queda en la historia.', 'ok')
@@ -151,13 +155,13 @@ function CambioSheet({ viviendaId, open, onClose }: { viviendaId: string; open: 
         <Field label={`Nuevo ${rol.toLowerCase()}`}>
           <input className={inputClass} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre y apellido" />
         </Field>
-        <Field label="Desde">
-          <input type="date" className={inputClass} value={desde} max={today()} onChange={(e) => setDesde(e.target.value)} />
+        <Field label="Desde" hint={fechaInvalida ? `Tiene que ser desde el ${fmtFecha(minimo!)}: ahí empezó el ${rol.toLowerCase()} actual.` : undefined}>
+          <input type="date" className={inputClass} value={desde} min={minimo} max={today()} onChange={(e) => setDesde(e.target.value)} aria-invalid={fechaInvalida} />
         </Field>
         <Field label="¿Cómo lo sabés?" hint="Opcional">
           <Chips label="Respaldo" options={EVIDENCIAS} value={evidencia} onChange={setEvidencia} />
         </Field>
-        <Button block variant="primary" disabled={!nombre.trim()} onClick={guardar}>
+        <Button block variant="primary" disabled={!nombre.trim() || fechaInvalida} onClick={guardar}>
           Guardar cambio
         </Button>
       </div>
