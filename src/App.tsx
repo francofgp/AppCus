@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router'
 import { MotionConfig } from 'motion/react'
 import { DemoShell } from '@/components/shell/DemoShell'
@@ -17,12 +18,18 @@ import { NuevoPresupuesto, Presupuesto, Presupuestos } from '@/screens/app/Presu
 import { Precios } from '@/screens/app/Precios'
 import { Fotos } from '@/screens/app/Fotos'
 import { Perfil } from '@/screens/app/Perfil'
-import { Escritorio } from '@/screens/escritorio/Escritorio'
-import { PerfilPublico } from '@/screens/PerfilPublico'
-import { ImprimirPedido, ImprimirPresupuesto, ImprimirVivienda } from '@/screens/Imprimir'
 import { Calculadora } from '@/screens/app/Calculadora'
 import { Avisos } from '@/screens/app/Avisos'
-import { Propietario } from '@/screens/Propietario'
+
+// La PC, la impresión, el propietario y el perfil público se bajan cuando se abren: el celular arranca más liviano.
+const Escritorio = lazy(() => import('@/screens/escritorio/Escritorio').then((m) => ({ default: m.Escritorio })))
+const PerfilPublico = lazy(() => import('@/screens/PerfilPublico').then((m) => ({ default: m.PerfilPublico })))
+const Propietario = lazy(() => import('@/screens/Propietario').then((m) => ({ default: m.Propietario })))
+const ImprimirPresupuesto = lazy(() => import('@/screens/Imprimir').then((m) => ({ default: m.ImprimirPresupuesto })))
+const ImprimirPedido = lazy(() => import('@/screens/Imprimir').then((m) => ({ default: m.ImprimirPedido })))
+const ImprimirVivienda = lazy(() => import('@/screens/Imprimir').then((m) => ({ default: m.ImprimirVivienda })))
+
+const Diferido = ({ children }: { children: ReactNode }) => <Suspense fallback={<div className="h-dvh bg-bg" />}>{children}</Suspense>
 
 /** La PC: barra de la demo + capas montadas en la pantalla. */
 function Pc() {
@@ -32,7 +39,9 @@ function Pc() {
       {desktop && <DemoBar />}
       <div className="min-h-0 flex-1">
         <ScreenRoot>
-          <Escritorio />
+          <Diferido>
+            <Escritorio />
+          </Diferido>
         </ScreenRoot>
       </div>
       {!desktop && <DemoBar floating />}
@@ -73,11 +82,11 @@ const router = createBrowserRouter([
     ],
   },
   { path: '/escritorio', element: <Pc /> },
-  { path: '/perfil/:slug', element: <PerfilPublico /> },
-  { path: '/propietario', element: <Propietario /> },
-  { path: '/imprimir/presupuesto/:id', element: <ImprimirPresupuesto /> },
-  { path: '/imprimir/pedido/:id', element: <ImprimirPedido /> },
-  { path: '/imprimir/vivienda/:id', element: <ImprimirVivienda /> },
+  { path: '/perfil/:slug', element: <Diferido><PerfilPublico /></Diferido> },
+  { path: '/propietario', element: <Diferido><Propietario /></Diferido> },
+  { path: '/imprimir/presupuesto/:id', element: <Diferido><ImprimirPresupuesto /></Diferido> },
+  { path: '/imprimir/pedido/:id', element: <Diferido><ImprimirPedido /></Diferido> },
+  { path: '/imprimir/vivienda/:id', element: <Diferido><ImprimirVivienda /></Diferido> },
   { path: '*', element: <Navigate to="/" replace /> },
 ])
 

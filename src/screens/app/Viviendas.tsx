@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ChevronRight, List, Map as MapIcon, Plus, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Mapa } from '@/components/bitacora/Mapa'
+import { MapaDiferido as Mapa } from '@/components/bitacora/MapaDiferido'
 import { TIPOS_VIVIENDA } from '@/data/catalogo'
 import { fmtFecha } from '@/lib/dates'
 import { TIPO_VIVIENDA_ICON } from '@/lib/textos'

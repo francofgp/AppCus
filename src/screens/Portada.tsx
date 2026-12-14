@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ArrowRight, BadgeCheck, Bell, Calculator, Camera, CheckCircle2, FileCheck2, History, KeyRound, LandPlot, Layers, Map, MessageSquareQuote, Monitor, Receipt, Share2, ShieldAlert, Star, Users, WifiOff } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Bell, Calculator, Camera, CheckCircle2, FileCheck2, FolderLock, History, IdCard, KeyRound, LandPlot, Layers, Map, MessageSquareQuote, Monitor, Receipt, Share2, ShieldAlert, Star, Users, WifiOff } from 'lucide-react'
 import { DemoBar } from '@/components/shell/DemoBar'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { TourList } from '@/components/shell/tour'
@@ -25,12 +25,15 @@ const AHORA = [
   { icon: Bell, title: 'Avisos', text: 'Trámites observados, anomalías abiertas, revisión anual, matrícula.' },
   { icon: BadgeCheck, title: 'Hoy y con matrícula', text: 'Cómo cambia todo cuando Cuscus tenga su matrícula de 3ª en 2027.' },
   { icon: Share2, title: 'Compartir la carpeta', text: 'Invitar al dueño y pedir permiso para pasarle la historia a otro gasista.' },
+  { icon: Receipt, title: 'Presupuestos y precios', text: 'Mano de obra del Círculo, Sigas o Fusiogas, descuento, revisiones y tus propios precios.' },
+  { icon: IdCard, title: 'Mis credenciales', text: 'Matrícula y certificados de termofusión, a mano para el trámite.' },
+  { icon: FolderLock, title: 'Fotos fuera de la galería', text: 'Quedan en la carpeta de la app y se suben solas cuando hay señal.' },
 ]
 
 const FUTURO = [
   { icon: Layers, title: 'Historia compartida', text: 'Que el próximo gasista vea lo que se hizo, con permiso del dueño. Regla a definir.' },
   { icon: Star, title: 'Otros rubros', text: 'Electricidad, agua y cloacas, con la misma bitácora.' },
-  { icon: Calculator, title: 'Tu planilla de cañerías', text: 'Los tres sistemas de termofusión y el epoxi, para que el diámetro se calcule solo.' },
+  { icon: Calculator, title: 'Tu planilla de cañerías', text: 'Con el largo de cálculo de cada tramo (ya sale de los manuales de Sigas y Fusiogas), el diámetro se calcula solo.' },
   { icon: MessageSquareQuote, title: 'Reseñas', text: 'Opiniones de clientes en el perfil, cuando se puedan verificar.' },
 ]
 
