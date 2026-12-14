@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Calculator, ChevronRight, ImageDown, Minus, PackageCheck, Plus, Printer, Trash2 } from 'lucide-react'
+import { Calculator, ChevronDown, ChevronRight, ImageDown, Minus, PackageCheck, Plus, Printer, Ruler, Trash2 } from 'lucide-react'
 import { ACCESORIOS, SISTEMAS } from '@/data/catalogo'
 import { YO } from '@/data/seed'
 import type { Calculo, SistemaCanio, TramoCalculo } from '@/data/types'
@@ -9,7 +9,8 @@ import { descargarPedidoPng } from '@/lib/pedidoPng'
 import { cn } from '@/lib/utils'
 import { cargarCalculoEnTrabajo, crearCalculo, toast, updateCalculo } from '@/state/actions'
 import { useDemo } from '@/state/store'
-import { totalesCalculo } from '@/state/selectors'
+import { equivalenteTramo, totalesCalculo } from '@/state/selectors'
+import { PERDIDAS } from '@/data/perdidas'
 import { Screen, ScreenHeader } from '@/components/app/layout'
 import { Button } from '@/components/ui/button'
 import { Badge, Chips, SectionTitle, inputClass } from '@/components/ui/primitives'
@@ -21,7 +22,45 @@ const siguienteLetra = (usadas: string[]) => {
   const sig = LETRAS[max + 1]
   return sig && !usadas.includes(sig) ? sig : ([...LETRAS].find((l) => !usadas.includes(l)) ?? '?')
 }
-const CORTO: Record<string, string> = { 'Llave de paso': 'Llave', 'Transición a rosca': 'Transición' }
+const CORTO: Record<string, string> = { 'Llave de paso': 'Llave', 'Transición a rosca': 'Transición', 'Te (derivación)': 'Te derivación', 'Te (paso)': 'Te paso directo' }
+const metros = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')} m`
+
+/** De qué manual sale la tabla de pérdidas de cada sistema. */
+const fuentePerdidas = (sistema: SistemaCanio) =>
+  sistema === 'Epoxi' ? 'Epoxi: sin tabla todavía.' : sistema === 'Genérico' ? `Sin tabla del fabricante: se usa el mayor de Sigas (${PERDIDAS.Sigas.pagina}) y Fusiogas (${PERDIDAS.Fusiogas.pagina}).` : `Manual ${sistema}, ${PERDIDAS[sistema].pagina}.`
+
+/** El largo real más lo que equivalen los accesorios, plegado: no se usa todavía, es para el cálculo de gas que viene. */
+function LargoCalculo({ sistema, tramo }: { sistema: SistemaCanio; tramo: TramoCalculo }) {
+  const eq = equivalenteTramo(sistema, tramo)
+  if (!eq) return <p className="mt-2 px-1 text-[12px] text-muted">Largo de cálculo: el epoxi no tiene tabla de pérdidas todavía.</p>
+  return (
+    <details className="group mt-2 rounded-xl bg-surface-2/70 px-2.5">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 py-2 text-[12.5px] font-semibold text-grafito-3 [&::-webkit-details-marker]:hidden">
+        <Ruler className="size-3.5" aria-hidden />
+        <span className="flex-1">
+          Largo de cálculo: <b className="tabular">{metros(tramo.largo + eq.metros)}</b> ({metros(tramo.largo)} + {metros(eq.metros)} por accesorios)
+        </span>
+        <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <ul className="pb-2 text-[12px] text-muted">
+        {Object.entries(tramo.accesorios)
+          .filter(([, n]) => n > 0)
+          .map(([a, n]) => {
+            const e = equivalenteTramo(sistema, { ...tramo, accesorios: { [a]: n } })!
+            return (
+              <li key={a} className="flex justify-between">
+                <span>
+                  {n} × {a}
+                </span>
+                <span className="tabular">{e.sinDato.length ? 'sin dato en el manual' : metros(e.metros)}</span>
+              </li>
+            )
+          })}
+        <li className="mt-1">{fuentePerdidas(sistema)} Para el cálculo de gas · próximamente.</li>
+      </ul>
+    </details>
+  )
+}
 
 const aTexto = (n: number) => (n ? String(n).replace('.', ',') : '')
 
@@ -78,11 +117,27 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
   )
 }
 
+/** Los diámetros usuales a la vista; el resto de los del manual, en "más diámetros". */
+function Diametros({ sistema, letra, value, onChange }: { sistema: SistemaCanio; letra: string; value: string; onChange: (d: string) => void }) {
+  const { diametros, usuales } = SISTEMAS[sistema]
+  const [todos, setTodos] = useState(!usuales.includes(value))
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Chips label={`Diámetro del tramo ${letra}`} options={todos ? diametros : usuales} value={value} onChange={onChange} />
+      {diametros.length > usuales.length && (
+        <button type="button" onClick={() => setTodos(!todos)} className="self-start px-1 text-[12.5px] font-bold text-grafito-3 underline-offset-2 hover:underline">
+          {todos ? 'Menos diámetros' : `Más diámetros (hasta ${diametros.at(-1)})`}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function Editor({ c }: { c: Calculo }) {
   const yo = useDemo((s) => s.personas.find((p) => p.id === YO)!)
   const trabajo = useDemo((s) => s.trabajos.find((t) => t.id === c.trabajoId))
   const { canios, accesorios } = totalesCalculo(c)
-  const diametros = SISTEMAS[c.sistema].diametros
+  const diametros = SISTEMAS[c.sistema].usuales
   const setTramo = (i: number, fn: (t: TramoCalculo) => TramoCalculo) => updateCalculo(c.id, (x) => ({ ...x, tramos: x.tramos.map((t, j) => (j === i ? fn(t) : t)) }))
   const setSistema = (sistema: SistemaCanio) =>
     updateCalculo(c.id, (x) => ({ ...x, sistema, tramos: x.tramos.map((t) => ({ ...t, diametro: SISTEMAS[sistema].diametros.includes(t.diametro) ? t.diametro : SISTEMAS[sistema].diametros[0] })) }))
@@ -102,7 +157,7 @@ function Editor({ c }: { c: Calculo }) {
       <div>
         <SectionTitle>Sistema</SectionTitle>
         <Chips label="Sistema" options={Object.keys(SISTEMAS) as SistemaCanio[]} value={c.sistema} onChange={setSistema} />
-        {SISTEMAS[c.sistema].aDefinir && <p className="mt-1.5 px-1 text-[12.5px] text-muted">El tercer sistema de termofusión está a definir con Cuscus.</p>}
+        <p className="mt-1.5 px-1 text-[12.5px] text-muted">{SISTEMAS[c.sistema].texto}</p>
       </div>
 
       <section>
@@ -124,7 +179,7 @@ function Editor({ c }: { c: Calculo }) {
                 )}
               </div>
               <div className="mt-3">
-                <Chips label={`Diámetro del tramo ${t.letra}`} options={diametros} value={t.diametro} onChange={(d) => setTramo(i, (x) => ({ ...x, diametro: d }))} />
+                <Diametros sistema={c.sistema} letra={t.letra} value={t.diametro} onChange={(d) => setTramo(i, (x) => ({ ...x, diametro: d }))} />
               </div>
               <div className="@container mt-3">
                 <div className="grid grid-cols-1 gap-1.5 @[22rem]:grid-cols-2">
@@ -133,6 +188,7 @@ function Editor({ c }: { c: Calculo }) {
                 ))}
                 </div>
               </div>
+              <LargoCalculo sistema={c.sistema} tramo={t} />
             </li>
           ))}
         </ol>
@@ -147,6 +203,15 @@ function Editor({ c }: { c: Calculo }) {
           <Plus className="size-4" aria-hidden /> Agregar tramo
         </Button>
       </section>
+
+      {c.sistema !== 'Epoxi' && c.tramos.some((t) => t.largo > 0) && (
+        <p className="-mt-2 flex items-start gap-2 rounded-2xl border border-dashed border-line px-3 py-2.5 text-[12.5px] leading-snug text-muted">
+          <Ruler className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            Largo de cálculo total: <b className="text-grafito tabular">{metros(c.tramos.reduce((n, t) => n + t.largo + (equivalenteTramo(c.sistema, t)?.metros ?? 0), 0))}</b>. Es el largo real más la pérdida de los accesorios, para el cálculo de gas · próximamente.
+          </span>
+        </p>
+      )}
 
       <section>
         <SectionTitle>Lista para el corralón</SectionTitle>
@@ -207,7 +272,8 @@ export function Calculadora() {
 
   return (
     <Screen>
-      <ScreenHeader back={() => (actual && !trabajoId ? setParams({}) : navigate(-1))} title="Calculadora y pedido" />
+      {/* El editor reemplaza a la lista en el historial (nunca se apilan): volver desde un cálculo va a la lista, y desde la lista, a donde estabas. */}
+      <ScreenHeader back={() => (actual && !trabajoId ? setParams({}, { replace: true }) : navigate(-1))} title="Calculadora y pedido" />
       <div className="px-4">
         {actual ? (
           <Editor c={actual} />
@@ -223,7 +289,7 @@ export function Calculadora() {
                 <ul className="flex flex-col gap-2">
                   {calculos.map((c) => (
                     <li key={c.id}>
-                      <Link to={`/app/calculadora?id=${c.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 press-card">
+                      <Link to={`/app/calculadora?id=${c.id}`} replace className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 press-card">
                         <Calculator className="size-5 shrink-0 text-muted" aria-hidden />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-bold">{c.titulo}</span>

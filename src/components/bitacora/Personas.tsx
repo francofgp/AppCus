@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { FileCheck2, Phone, UserPlus } from 'lucide-react'
-import { ROLES, TIPOS_TRABAJO } from '@/data/catalogo'
+import { ROLES } from '@/data/catalogo'
 import type { Rol } from '@/data/types'
 import { fmtFecha, fmtMes, parseISO, today, year } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import { cambiarVinculo, toast } from '@/state/actions'
 import { useDemo } from '@/state/store'
-import { conRol, legajo, persona, vinculosActuales, vinculosDe } from '@/state/selectors'
+import { conRol, infoTipo, legajo, persona, vinculosActuales, vinculosDe } from '@/state/selectors'
 import { Button } from '@/components/ui/button'
 import { Avatar, Card, Chips, Field, SectionTitle, inputClass } from '@/components/ui/primitives'
 import { Sheet } from '@/components/ui/overlay'
@@ -54,7 +54,7 @@ export function AQuienLlamo({ viviendaId, className }: { viviendaId: string; cla
           <ul className="mt-2 flex flex-col gap-2">
             {aprobados.map((a) => (
               <li key={a.trabajo.id} className="text-[14px] leading-snug">
-                <b>{a.paso.numero}</b> · {TIPOS_TRABAJO[a.trabajo.tipo].corto.toLowerCase()} · {fmtMes(a.paso.fecha ?? a.trabajo.fecha)}
+                <b>{a.paso.numero}</b> · {infoTipo(a.trabajo.tipo).corto.toLowerCase()} · {fmtMes(a.paso.fecha ?? a.trabajo.fecha)}
                 <span className="block text-[13px] text-grafito-3">
                   Firmó <b className="text-fg">{a.firmante?.nombre}</b>
                   {a.duenoEntonces && (

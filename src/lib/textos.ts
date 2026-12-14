@@ -1,5 +1,5 @@
 import { Building, Home, Store } from 'lucide-react'
-import { TIPOS_TRABAJO } from '@/data/catalogo'
+import { infoTipo } from '@/state/selectors'
 import type { Persona, TipoVivienda, Trabajo } from '@/data/types'
 
 export function quienHizo(t: Trabajo, yo = 'Cuscus') {
@@ -8,7 +8,7 @@ export function quienHizo(t: Trabajo, yo = 'Cuscus') {
   return 'No se sabe'
 }
 
-export const tipoLabel = (t: Trabajo) => TIPOS_TRABAJO[t.tipo].label
+export const tipoLabel = (t: Trabajo) => infoTipo(t.tipo).label
 
 /** Siempre devuelve texto: un firmante cargado a mano puede no tener matrícula. */
 export function matriculaTexto(p?: Persona) {

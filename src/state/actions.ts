@@ -1,9 +1,11 @@
-import type { Acceso, Anomalia, Calculo, EstadoPaso, EstadoPresupuesto, Foto, ItemPresupuesto, Item, PasoId, Presupuesto, Prueba, Rol, Solicitud, Trabajo, Vivienda } from '@/data/types'
+import type { Acceso, Anomalia, Archivo, Calculo, Credencial, EstadoPaso, EstadoPresupuesto, Foto, ItemPresupuesto, Item, ItemPropio, PasoId, Presupuesto, Prueba, Rol, Solicitud, TipoPropio, Trabajo, Vivienda } from '@/data/types'
+import { SISTEMAS } from '@/data/catalogo'
+import { PRECIOS_REF, type GrupoPrecio } from '@/data/precios'
 import { MATRICULA_2027, YO } from '@/data/seed'
 import { today } from '@/lib/dates'
 import { uid } from '@/lib/utils'
 import { getState, initialState, setState, type RolDemo } from './store'
-import { COLECCIONES_PENDIENTES, pendientes, totalesCalculo } from './selectors'
+import { COLECCIONES_PENDIENTES, pendientes, precioActual, totalesCalculo } from './selectors'
 
 /** Los avisos (toasts) se muestran en la pantalla que esté abierta. */
 export const toast = (text: string, tone: 'ok' | 'info' = 'info') => window.dispatchEvent(new CustomEvent('bitacora:toast', { detail: { text, tone } }))
@@ -66,9 +68,28 @@ export function cambiarVinculo(viviendaId: string, rol: Rol, nombre: string, des
   }))
 }
 
+export function actualizarVivienda(id: string, patch: Partial<Omit<Vivienda, 'id'>>) {
+  setState((s) => ({ ...s, viviendas: s.viviendas.map((v) => (v.id === id ? { ...v, ...patch, pendiente: v.pendiente || offline() } : v)) }))
+}
+
+/** Un ambiente propio de la vivienda ("Baño patio"): queda para la próxima vez, también al etiquetar fotos. */
+export function agregarAmbiente(viviendaId: string, nombre: string) {
+  setState((s) => ({ ...s, viviendas: s.viviendas.map((v) => (v.id === viviendaId && !v.ambientes?.includes(nombre) ? { ...v, ambientes: [...(v.ambientes ?? []), nombre] } : v)) }))
+}
+
+export function crearTipoPropio(label: string, tramite: boolean) {
+  const id: TipoPropio['id'] = `tp-${uid('t')}`
+  setState((s) => ({ ...s, tiposPropios: [...s.tiposPropios, { id, label, tramite }] }))
+  return id
+}
+
 export function crearTrabajo(data: Omit<Trabajo, 'id' | 'pendiente' | 'materiales' | 'publico'> & Partial<Pick<Trabajo, 'materiales' | 'publico'>>) {
   const id = uid('t')
-  setState((s) => ({ ...s, trabajos: [{ materiales: [], publico: false, ...data, id, pendiente: offline() }, ...s.trabajos] }))
+  setState((s) => ({
+    ...s,
+    trabajos: [{ materiales: [], publico: false, ...data, id, pendiente: offline() }, ...s.trabajos],
+    presupuestos: s.presupuestos.map((p) => (data.presupuestoIds.includes(p.id) ? { ...p, trabajoId: id } : p)),
+  }))
   return id
 }
 
@@ -77,9 +98,24 @@ const updateTrabajo = (id: string, fn: (t: Trabajo) => Trabajo) =>
 
 export const toggleTrabajoPublico = (id: string) => updateTrabajo(id, (t) => ({ ...t, publico: !t.publico }))
 
+/** Con una foto o un archivo, lo que era "de memoria" pasa a tener respaldo. */
+const conRespaldo = (t: Trabajo): Trabajo => (t.respaldo === 'memoria' ? { ...t, respaldo: 'documentos' } : t)
+
 export function agregarFoto(foto: Omit<Foto, 'id' | 'pendiente'>) {
   setState((s) => ({ ...s, fotos: [...s.fotos, { ...foto, id: uid('f'), pendiente: offline() }] }))
+  updateTrabajo(foto.trabajoId, conRespaldo)
 }
+
+export function agregarArchivo(archivo: Omit<Archivo, 'id' | 'pendiente'> & { id?: string }) {
+  const id = archivo.id ?? uid('ar')
+  setState((s) => ({ ...s, archivos: [...s.archivos, { ...archivo, id, pendiente: offline() }] }))
+  updateTrabajo(archivo.trabajoId, conRespaldo)
+  return id
+}
+
+export const borrarArchivo = (id: string) => setState((s) => ({ ...s, archivos: s.archivos.filter((a) => a.id !== id) }))
+
+export const adjuntarCredenciales = (trabajoId: string, ids: string[]) => updateTrabajo(trabajoId, (t) => ({ ...t, credenciales: ids }))
 
 export const toggleFotoPublica = (id: string) => setState((s) => ({ ...s, fotos: s.fotos.map((f) => (f.id === id ? { ...f, publica: !f.publica } : f)) }))
 
@@ -107,22 +143,123 @@ export function actualizarPaso(trabajoId: string, paso: PasoId, estado: EstadoPa
 
 export const terminarTrabajo = (id: string) => updateTrabajo(id, (t) => ({ ...t, estado: 'terminado', fin: today() }))
 
-export function crearPresupuesto(data: Pick<Presupuesto, 'viviendaId' | 'clienteId' | 'titulo'> & { trabajoId?: string }) {
+export function crearPresupuesto(data: Pick<Presupuesto, 'viviendaId' | 'clienteId' | 'clienteSuelto' | 'titulo' | 'tipo' | 'sistema'> & { trabajoId?: string }) {
   const id = uid('pr')
   setState((s) => ({
     ...s,
     presupuestos: [
-      { ...data, id, numero: Math.max(0, ...s.presupuestos.map((p) => p.numero)) + 1, fecha: today(), validezDias: 15, estado: 'borrador', items: [], pendiente: offline() },
+      {
+        ...data,
+        id,
+        numero: Math.max(0, ...s.presupuestos.map((p) => p.numero)) + 1,
+        revision: 1,
+        fecha: today(),
+        validezDias: 15,
+        estado: 'borrador',
+        historial: [],
+        items: [],
+        clienteCompraMateriales: false,
+        pendiente: offline(),
+      },
       ...s.presupuestos,
     ],
+    trabajos: data.trabajoId ? s.trabajos.map((t) => (t.id === data.trabajoId ? { ...t, presupuestoIds: [...t.presupuestoIds, id] } : t)) : s.trabajos,
   }))
   return id
 }
 
-const updatePresupuesto = (id: string, fn: (p: Presupuesto) => Presupuesto) =>
+export const updatePresupuesto = (id: string, fn: (p: Presupuesto) => Presupuesto) =>
   setState((s) => ({ ...s, presupuestos: s.presupuestos.map((p) => (p.id === id ? { ...fn(p), pendiente: p.pendiente || offline() } : p)) }))
 
-export const agregarItem = (id: string, item: ItemPresupuesto) => updatePresupuesto(id, (p) => ({ ...p, items: [...p.items, item] }))
+/** Si el ítem ya está (misma referencia o descripción), suma cantidad. */
+export const agregarItem = (id: string, item: ItemPresupuesto) =>
+  updatePresupuesto(id, (p) => {
+    const k = p.items.findIndex((i) => (item.ref ? i.ref === item.ref : i.desc === item.desc) && i.tipo === item.tipo)
+    return { ...p, items: k >= 0 ? p.items.map((it, i) => (i === k ? { ...it, cant: it.cant + item.cant } : it)) : [...p.items, item] }
+  })
+
+/** Los precios de los ítems pasan a los de la lista de hoy. `n`: cuántos cambiaron. */
+function conPreciosDeHoy(p: Presupuesto) {
+  let n = 0
+  const items = p.items.map((i) => {
+    const hoy = precioActual(getState(), i.ref)
+    if (hoy === undefined || hoy === i.precio) return i
+    n++
+    return { ...i, precio: hoy }
+  })
+  return { items, n }
+}
+
+export function actualizarPrecios(id: string) {
+  const p = getState().presupuestos.find((x) => x.id === id)
+  if (!p) return 0
+  const { items, n } = conPreciosDeHoy(p)
+  if (n) updatePresupuesto(id, (x) => ({ ...x, items }))
+  return n
+}
+
+/** Un presupuesto enviado o aceptado no se toca: se arma la revisión siguiente, con fecha nueva y los precios de hoy. */
+export function revisarPresupuesto(id: string) {
+  const p = getState().presupuestos.find((x) => x.id === id)
+  if (!p) return id
+  const nuevo = uid('pr')
+  const { items } = conPreciosDeHoy(p)
+  setState((s) => ({
+    ...s,
+    presupuestos: [
+      { ...p, id: nuevo, revision: p.revision + 1, anteriorId: p.id, siguienteId: undefined, fecha: today(), estado: 'borrador', historial: [], items, pendiente: offline() },
+      ...s.presupuestos.map((x) => (x.id === id ? { ...x, siguienteId: nuevo } : x)),
+    ],
+    trabajos: s.trabajos.map((t) => (t.presupuestoIds.includes(id) ? { ...t, presupuestoIds: t.presupuestoIds.map((x) => (x === id ? nuevo : x)) } : t)),
+  }))
+  return nuevo
+}
+
+/** La persona sin agendar aceptó: el presupuesto pasa a la vivienda nueva, con ella como propietaria. */
+export function pasarAVivienda(presupuestoId: string, viviendaId: string) {
+  const p = getState().presupuestos.find((x) => x.id === presupuestoId)
+  if (!p?.clienteSuelto) return
+  const clienteId = crearPersona(p.clienteSuelto.nombre)
+  if (p.clienteSuelto.telefono) actualizarTelefono(clienteId, p.clienteSuelto.telefono)
+  setState((s) => ({
+    ...s,
+    vinculos: [...s.vinculos, { id: uid('l'), viviendaId, personaId: clienteId, rol: 'propietario', desde: today(), hasta: null, pendiente: offline() }],
+    presupuestos: s.presupuestos.map((x) => (x.id === presupuestoId ? { ...x, viviendaId, clienteId, clienteSuelto: undefined } : x)),
+  }))
+}
+
+export const setPrecioPropio = (ref: string, precio: number) => setState((s) => ({ ...s, preciosPropios: { ...s.preciosPropios, [ref]: Math.max(0, Math.round(precio)) } }))
+
+export const volverAReferencia = (refs: string[]) =>
+  setState((s) => ({ ...s, preciosPropios: Object.fromEntries(Object.entries(s.preciosPropios).filter(([k]) => !refs.includes(k))) }))
+
+/** Sube o baja un grupo entero en porcentaje, sobre el precio que tenga hoy cada ítem. */
+export function ajustarGrupo(grupo: GrupoPrecio, porcentaje: number) {
+  const f = 1 + porcentaje / 100
+  setState((s) => {
+    const preciosPropios = { ...s.preciosPropios }
+    for (const x of PRECIOS_REF.filter((r) => r.grupo === grupo)) preciosPropios[x.id] = Math.round((preciosPropios[x.id] ?? x.precio) * f)
+    const itemsPropios = grupo === 'mano' ? s.itemsPropios.map((i) => ({ ...i, precio: Math.round(i.precio * f) })) : s.itemsPropios
+    return { ...s, preciosPropios, itemsPropios }
+  })
+}
+
+export function crearItemPropio(item: Omit<ItemPropio, 'id'>) {
+  const id = uid('ip')
+  setState((s) => ({ ...s, itemsPropios: [...s.itemsPropios, { ...item, id }] }))
+  return id
+}
+
+export const actualizarItemPropio = (id: string, precio: number) =>
+  setState((s) => ({ ...s, itemsPropios: s.itemsPropios.map((i) => (i.id === id ? { ...i, precio: Math.max(0, Math.round(precio)) } : i)) }))
+
+export function guardarCredencial(c: Omit<Credencial, 'id'> & { id?: string }) {
+  const id = c.id ?? uid('cr')
+  setState((s) => ({ ...s, credenciales: s.credenciales.some((x) => x.id === id) ? s.credenciales.map((x) => (x.id === id ? { ...c, id } : x)) : [...s.credenciales, { ...c, id }] }))
+  return id
+}
+
+export const borrarCredencial = (id: string) => setState((s) => ({ ...s, credenciales: s.credenciales.filter((c) => c.id !== id) }))
 export const cambiarCantidad = (id: string, index: number, cant: number) =>
   updatePresupuesto(id, (p) => ({ ...p, items: cant <= 0 ? p.items.filter((_, i) => i !== index) : p.items.map((it, i) => (i === index ? { ...it, cant } : it)) }))
 /** Modo "Con matrícula (2027)": Cuscus tiene su matrícula de 3ª categoría y firma sus trabajos. */
@@ -192,7 +329,8 @@ export const actualizarTelefono = (personaId: string, telefono: string) =>
 
 export function crearCalculo(data: Pick<Calculo, 'titulo' | 'sistema'> & { trabajoId?: string }) {
   const id = uid('calc')
-  setState((s) => ({ ...s, calculos: [{ ...data, id, fecha: today(), tramos: [{ letra: 'A', largo: 0, diametro: '20 mm', accesorios: {} }], pendiente: offline() }, ...s.calculos] }))
+  const diametro = SISTEMAS[data.sistema].usuales[0]
+  setState((s) => ({ ...s, calculos: [{ ...data, id, fecha: today(), tramos: [{ letra: 'A', largo: 0, diametro, accesorios: {} }], pendiente: offline() }, ...s.calculos] }))
   return id
 }
 
@@ -220,4 +358,6 @@ export function cargarCalculoEnTrabajo(calcId: string, trabajoId: string) {
 /** El nombre con el que alguien se registró en la demo. */
 export const renombrar = (personaId: string, nombre: string) => setState((s) => ({ ...s, personas: s.personas.map((p) => (p.id === personaId ? { ...p, nombre } : p)) }))
 
-export const cambiarEstadoPresupuesto = (id: string, estado: EstadoPresupuesto) => updatePresupuesto(id, (p) => ({ ...p, estado }))
+/** El estado se puede cambiar siempre, para cualquier lado: queda en el historial con la fecha. */
+export const cambiarEstadoPresupuesto = (id: string, estado: EstadoPresupuesto) =>
+  updatePresupuesto(id, (p) => (p.estado === estado ? p : { ...p, estado, historial: [...p.historial, { estado, fecha: today() }] }))

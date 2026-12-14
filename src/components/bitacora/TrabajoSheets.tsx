@@ -1,12 +1,13 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Camera, Minus, Plus, Search } from 'lucide-react'
-import { AMBIENTES, ETAPAS, LUGARES, MATERIALES, PAREDES_CARDINAL, PAREDES_PUERTA, PASOS, ubicacionFoto } from '@/data/catalogo'
+import { ETAPAS, LUGARES, MATERIALES, PAREDES_CARDINAL, PAREDES_PUERTA, PASOS, ubicacionFoto } from '@/data/catalogo'
 import type { ArteId, Etapa, PasoId, Trabajo } from '@/data/types'
 import { nowHHMM, today } from '@/lib/dates'
 import { cn, normalize } from '@/lib/utils'
+import { comprimirFoto } from '@/lib/fotos'
 import { actualizarPaso, agregarFoto, agregarMaterial, registrarPrueba, toast } from '@/state/actions'
 import { getState, useDemo } from '@/state/store'
-import { vivienda } from '@/state/selectors'
+import { ambientesDe, vivienda } from '@/state/selectors'
 import { Button } from '@/components/ui/button'
 import { FotoArte } from '@/components/ui/FotoArte'
 import { Sheet } from '@/components/ui/overlay'
@@ -15,16 +16,6 @@ import { TRAMOS, TRAMO_INFO, type Tramo } from '@/data/plano'
 
 const ARTES_EJEMPLO: ArteId[] = ['canio-nuevo', 'pared-abierta', 'manometro', 'calefactor', 'llave', 'rejilla', 'medidor', 'conducto']
 
-/** Achica la foto antes de guardarla: el localStorage de la demo tiene poco lugar. */
-async function comprimir(file: File) {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 720 / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/jpeg', 0.6)
-}
 
 const guardadoMsg = (que: string) => (getState().offline ? `${que} en el celular. Se sube cuando vuelva la señal.` : `${que} y subido.`)
 
@@ -35,7 +26,8 @@ export function CamaraSheet({ trabajo, open, onClose }: { trabajo: Trabajo; open
   const [src, setSrc] = useState<string>()
   const [arte, setArte] = useState<ArteId>('canio-nuevo')
   const [etapa, setEtapa] = useState<string>(trabajo.estado === 'en_curso' ? ETAPAS.durante : ETAPAS.antes)
-  const [ambiente, setAmbiente] = useState<string>(trabajo.ambiente ?? 'Cocina')
+  const ambientes = useDemo((s) => ambientesDe(s, trabajo.viviendaId))
+  const [ambiente, setAmbiente] = useState<string>(trabajo.ambientes[0] ?? 'Cocina')
   const [lugar, setLugar] = useState<string>('Pared')
   const [modoPared, setModoPared] = useState<'puerta' | 'cardinal'>('puerta')
   const [pared, setPared] = useState<string>()
@@ -46,7 +38,7 @@ export function CamaraSheet({ trabajo, open, onClose }: { trabajo: Trabajo; open
     const file = e.target.files?.[0]
     if (!file) return
     try {
-      setSrc(await comprimir(file))
+      setSrc(await comprimirFoto(file))
     } catch {
       toast('No se pudo leer la foto. Probá con una de ejemplo.')
     }
@@ -113,7 +105,7 @@ export function CamaraSheet({ trabajo, open, onClose }: { trabajo: Trabajo; open
           <Chips label="Etapa" options={Object.values(ETAPAS)} value={etapa} onChange={setEtapa} />
         </Field>
         <Field label="Ambiente">
-          <Chips label="Ambiente" options={AMBIENTES} value={ambiente} onChange={setAmbiente} />
+          <Chips label="Ambiente" options={[...new Set([...trabajo.ambientes, ...ambientes])]} value={ambiente} onChange={setAmbiente} />
         </Field>
         <Field label="Dónde">
           <Chips label="Dónde" options={LUGARES} value={lugar} onChange={setLugar} />

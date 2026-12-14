@@ -104,7 +104,7 @@ export function Portada() {
                 ))}
               </div>
               <p className="mt-4 max-w-3xl text-[14px] text-grafito-3">
-                Por eso Bitácora guarda a cada persona con su fecha de inicio y de fin, y cada trabajo recuerda quién era quién ese día.
+                Por eso Vitruvio guarda a cada persona con su fecha de inicio y de fin, y cada trabajo recuerda quién era quién ese día.
               </p>
             </div>
           </section>
@@ -134,7 +134,7 @@ export function Portada() {
           </section>
 
           <footer className="border-t border-line py-8">
-            <p className="text-center text-[12.5px] text-muted">Bitácora · prototipo descartable · el nombre es provisorio</p>
+            <p className="text-center text-[12.5px] text-muted">Vitruvio · prototipo descartable · nombre y logo provisorios</p>
           </footer>
         </div>
       </ScreenRoot>

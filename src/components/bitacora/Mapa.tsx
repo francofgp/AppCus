@@ -7,7 +7,10 @@ import { cn } from '@/lib/utils'
 import { useDemo } from '@/state/store'
 import { trabajosDe } from '@/state/selectors'
 
-type Filtro = TipoTrabajo | 'anomalia'
+type Filtro = TipoTrabajo | 'propio' | 'anomalia'
+
+/** Los tipos propios del gasista van todos juntos en "Otros". */
+const filtroDe = (tipo: string): Filtro => (tipo in TIPOS_TRABAJO ? (tipo as TipoTrabajo) : 'propio')
 
 const COLOR: Record<Filtro, string> = {
   instalacion: 'var(--color-grafito)',
@@ -16,12 +19,13 @@ const COLOR: Record<Filtro, string> = {
   reparacion: 'var(--color-warn)',
   service: 'var(--color-ok)',
   artefacto: 'var(--color-grafito-3)',
-  terceros: 'var(--color-muted)',
+  propio: 'var(--color-muted)',
   anomalia: 'var(--color-danger)',
 }
 
 const FILTROS: { id: Filtro; label: string }[] = [
   ...(['instalacion', 'ampliacion', 'rehabilitacion', 'reparacion', 'service', 'artefacto'] as TipoTrabajo[]).map((id) => ({ id, label: TIPOS_TRABAJO[id].corto })),
+  { id: 'propio', label: 'Otros' },
   { id: 'anomalia', label: 'Anomalía abierta' },
 ]
 
@@ -43,10 +47,10 @@ export function Mapa({ onSelect, className }: { onSelect: (viviendaId: string) =
       s.viviendas.flatMap((v) => {
         const trabajos = trabajosDe(s, v.id)
         const abierta = s.anomalias.some((a) => a.viviendaId === v.id && a.estado !== 'resuelta')
-        const tipos = new Set<Filtro>(trabajos.map((t) => t.tipo))
+        const tipos = new Set<Filtro>(trabajos.map((t) => filtroDe(t.tipo)))
         if (abierta) tipos.add('anomalia')
         if (![...tipos].some((t) => activos.has(t))) return []
-        const color: Filtro = abierta && activos.has('anomalia') ? 'anomalia' : (trabajos.find((t) => activos.has(t.tipo))?.tipo ?? 'instalacion')
+        const color: Filtro = abierta && activos.has('anomalia') ? 'anomalia' : filtroDe(trabajos.find((t) => activos.has(filtroDe(t.tipo)))?.tipo ?? 'instalacion')
         return [{ v, color, ultimo: trabajos[0] }]
       }),
     [s, activos],

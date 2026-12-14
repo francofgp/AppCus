@@ -1,6 +1,6 @@
-import { CloudUpload, CookingPot, Flame, GitBranchPlus, RefreshCcw, Settings2, UserSearch, Wrench, type LucideIcon } from 'lucide-react'
+import { CloudUpload, CookingPot, Flame, GitBranchPlus, RefreshCcw, Settings2, Tag, Wrench, type LucideIcon } from 'lucide-react'
 import { ESTADOS_PASO, PASOS, RESPALDOS } from '@/data/catalogo'
-import type { Respaldo, Trabajo, TipoTrabajo } from '@/data/types'
+import type { Respaldo, TipoId, TipoTrabajo, Trabajo } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/primitives'
 
@@ -11,13 +11,13 @@ const TIPO_ICON: Record<TipoTrabajo, LucideIcon> = {
   reparacion: Wrench,
   service: Settings2,
   artefacto: CookingPot,
-  terceros: UserSearch,
 }
 
-export function TipoIcon({ tipo, className }: { tipo: TipoTrabajo; className?: string }) {
-  const Icon = TIPO_ICON[tipo]
+/** Los tipos propios llevan una etiqueta. */
+export function TipoIcon({ tipo, className }: { tipo: TipoId; className?: string }) {
+  const Icon = TIPO_ICON[tipo as TipoTrabajo] ?? Tag
   return (
-    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', tipo === 'terceros' ? 'bg-warn-soft text-warn' : 'bg-gas-soft text-grafito', className)}>
+    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', tipo in TIPO_ICON ? 'bg-gas-soft text-grafito' : 'bg-surface-2 text-grafito', className)}>
       <Icon className="size-5" aria-hidden />
     </span>
   )

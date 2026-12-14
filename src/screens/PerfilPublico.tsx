@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { BadgeCheck, EyeOff, MapPin, Phone } from 'lucide-react'
-import { ETAPAS, TIPOS_TRABAJO } from '@/data/catalogo'
-import type { TipoTrabajo } from '@/data/types'
+import { ETAPAS } from '@/data/catalogo'
 import { YO } from '@/data/seed'
 import { fmtMes } from '@/lib/dates'
 import { useDemo } from '@/state/store'
-import { vivienda } from '@/state/selectors'
+import { infoTipo, tiposPorUso, vivienda } from '@/state/selectors'
 import { DemoBar } from '@/components/shell/DemoBar'
 import { useIsDesktop } from '@/lib/useIsDesktop'
 import { ScreenRoot } from '@/components/ui/overlay'
@@ -22,7 +21,7 @@ export function PerfilPublico() {
   const [foto, setFoto] = useState<string | null>(null)
   const yo = s.personas.find((p) => p.id === YO)!
   const mios = s.trabajos.filter((t) => t.hizo.quien === 'yo')
-  const porTipo = (Object.keys(TIPOS_TRABAJO) as TipoTrabajo[]).map((k) => ({ k, n: mios.filter((t) => t.tipo === k).length })).filter((x) => x.n)
+  const porTipo = tiposPorUso(s).map((k) => ({ k, n: mios.filter((t) => t.tipo === k).length })).filter((x) => x.n)
   const publicos = mios
     .filter((t) => t.publico)
     .map((t) => ({ t, fotos: s.fotos.filter((f) => f.trabajoId === t.id && f.publica && !f.pendiente) }))
@@ -81,7 +80,7 @@ export function PerfilPublico() {
               {porTipo.map(({ k, n }) => (
                 <div key={k} className="rounded-2xl border border-line bg-surface p-4">
                   <p className="font-display text-[34px] tabular">{n}</p>
-                  <p className="text-[13px] text-muted">{TIPOS_TRABAJO[k].corto.toLowerCase()}</p>
+                  <p className="text-[13px] text-muted">{infoTipo(k, s).corto.toLowerCase()}</p>
                 </div>
               ))}
             </section>
@@ -111,7 +110,7 @@ export function PerfilPublico() {
                       <div>
                         <p className="text-[15px] leading-snug font-bold">{t.titulo}</p>
                         <p className="mt-0.5 text-[13px] text-muted">
-                          {TIPOS_TRABAJO[t.tipo].corto} · {fmtMes(t.fecha)} · {v.barrio}, {v.localidad}
+                          {infoTipo(t.tipo).corto} · {fmtMes(t.fecha)} · {v.barrio}, {v.localidad}
                         </p>
                       </div>
                     </div>
@@ -127,7 +126,7 @@ export function PerfilPublico() {
           </main>
           <footer className="border-t border-line py-6">
             <p className="flex items-center justify-center gap-2 text-[12.5px] text-muted">
-              <Logo className="size-5" /> Perfil hecho con Bitácora · prototipo con datos inventados
+              <Logo className="size-5" /> Perfil hecho con Vitruvio · prototipo con datos inventados
             </p>
           </footer>
         </div>

@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { ClipboardPaste, MapPinned } from 'lucide-react'
 import { TIPOS_VIVIENDA } from '@/data/catalogo'
 import type { TipoVivienda, Vivienda } from '@/data/types'
 import { today } from '@/lib/dates'
 import { cn } from '@/lib/utils'
-import { cambiarVinculo, crearVivienda, toast } from '@/state/actions'
-import { getState } from '@/state/store'
+import { cambiarVinculo, crearVivienda, pasarAVivienda, toast } from '@/state/actions'
+import { getState, useDemo } from '@/state/store'
 import { Screen, ScreenHeader } from '@/components/app/layout'
 import { Button } from '@/components/ui/button'
 import { Chips, DemoTag, Field, inputClass } from '@/components/ui/primitives'
@@ -19,11 +19,18 @@ function coordenadas(link: string) {
   return m ? { lat: Number(m[1]), lng: Number(m[2]) } : undefined
 }
 
+/**
+ * `volver`: el formulario de donde vino (nuevo trabajo o presupuesto), que recibe `vivienda=<id>`.
+ * `presupuesto`: un presupuesto para una persona sin agendar que aceptó; pasa a esta vivienda.
+ */
 export function NuevaVivienda() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const volver = params.get('volver')
+  const suelto = useDemo((s) => s.presupuestos.find((p) => p.id === params.get('presupuesto'))?.clienteSuelto)
   const [link, setLink] = useState('')
   const [entendido, setEntendido] = useState(false)
-  const [direccion, setDireccion] = useState('')
+  const [direccion, setDireccion] = useState(suelto?.direccion?.replace(/\s*\(ejemplo\)$/, '') ?? '')
   const [unidad, setUnidad] = useState('')
   const [localidad, setLocalidad] = useState<Vivienda['localidad']>('Villa María')
   const [barrio, setBarrio] = useState('')
@@ -45,13 +52,17 @@ export function NuevaVivienda() {
 
   const guardar = () => {
     const id = crearVivienda({ direccion: direccion.trim(), unidad: unidad.trim() || undefined, localidad, barrio: barrio.trim() || 'Sin barrio', tipo, gps, nomenclatura: nomenclatura.trim() || undefined })
-    if (dueno.trim()) cambiarVinculo(id, 'propietario', dueno.trim(), today())
+    const presupuestoId = params.get('presupuesto')
+    if (presupuestoId && suelto) pasarAVivienda(presupuestoId, id)
+    else if (dueno.trim()) cambiarVinculo(id, 'propietario', dueno.trim(), today())
     toast(getState().offline ? 'Vivienda guardada en el celular' : 'Vivienda guardada', 'ok')
-    navigate(`/app/vivienda/${id}`, { replace: true })
+    if (presupuestoId) navigate(`/app/presupuesto/${presupuestoId}`, { replace: true })
+    else if (volver) navigate(`${volver}${volver.includes('?') ? '&' : '?'}vivienda=${id}`, { replace: true })
+    else navigate(`/app/vivienda/${id}`, { replace: true })
   }
 
   return (
-    <Screen>
+    <Screen alta>
       <ScreenHeader back title="Nueva vivienda o local" />
       <div className="flex flex-col gap-5 px-4">
         <div className="rounded-3xl border border-line bg-surface p-4">
@@ -85,9 +96,15 @@ export function NuevaVivienda() {
         <Field label="Tipo">
           <Chips label="Tipo" options={Object.values(TIPOS_VIVIENDA)} value={TIPOS_VIVIENDA[tipo]} onChange={(l) => setTipo((Object.keys(TIPOS_VIVIENDA) as TipoVivienda[]).find((k) => TIPOS_VIVIENDA[k] === l)!)} />
         </Field>
-        <Field label="Dueño hoy" hint="Opcional. Queda con la fecha de hoy; si cambia, se registra el cambio y el anterior queda en la historia.">
-          <input className={inputClass} value={dueno} onChange={(e) => setDueno(e.target.value)} placeholder="Nombre y apellido" />
-        </Field>
+        {suelto ? (
+          <p className="rounded-2xl bg-ok-soft px-3 py-2.5 text-[13.5px] text-ok">
+            <b>{suelto.nombre}</b> queda como propietaria desde hoy, y el presupuesto pasa a esta vivienda.
+          </p>
+        ) : (
+          <Field label="Dueño hoy" hint="Opcional. Queda con la fecha de hoy; si cambia, se registra el cambio y el anterior queda en la historia.">
+            <input className={inputClass} value={dueno} onChange={(e) => setDueno(e.target.value)} placeholder="Nombre y apellido" />
+          </Field>
+        )}
         <Field label="Nomenclatura catastral" hint="Opcional. Figura en la escritura y en la boleta del impuesto inmobiliario.">
           <input className={inputClass} value={nomenclatura} onChange={(e) => setNomenclatura(e.target.value)} placeholder="DD-PP-LL-CC-SS-MMM-PPP" />
         </Field>

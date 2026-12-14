@@ -1,4 +1,6 @@
-import type { EstadoAnomalia, EstadoPaso, EstadoPresupuesto, Etapa, Gravedad, PasoId, Respaldo, Rol, SistemaCanio, TipoTrabajo, TipoVivienda } from './types'
+import type { EstadoAnomalia, EstadoPaso, EstadoPresupuesto, Etapa, Gravedad, PasoId, Respaldo, Rol, SistemaCanio, TipoCredencial, TipoTrabajo, TipoVivienda } from './types'
+import type { GrupoPrecio } from './precios'
+import { PERDIDAS } from './perdidas'
 
 export const TIPOS_ANOMALIA = ['Pérdida', 'Ventilación', 'Conducto', 'Llama amarilla o tiznado', 'Artefacto mal ubicado', 'Modificación de terceros', 'Otra']
 
@@ -12,15 +14,22 @@ export const ACCIONES_ANOMALIA = ['Clausuré el artefacto', 'Precinté la conexi
 
 export const ESTADOS_ANOMALIA: Record<EstadoAnomalia, string> = { detectada: 'Detectada', avisada: 'Avisada al cliente', resuelta: 'Resuelta' }
 
-/** Diámetros de ejemplo por sistema (los usuales en una vivienda). */
-export const SISTEMAS: Record<SistemaCanio, { diametros: string[]; aDefinir?: boolean }> = {
-  Epoxi: { diametros: ['1/2"', '3/4"', '1"'] },
-  Sigas: { diametros: ['20 mm', '25 mm', '32 mm'] },
-  Fusiogas: { diametros: ['20 mm', '25 mm', '32 mm'] },
-  'Termofusión 3': { diametros: ['20 mm', '25 mm', '32 mm'], aDefinir: true },
+/**
+ * Diámetros por sistema: los de cada manual (Sigas hasta 110 mm, Fusiogas hasta 63). Genérico usa los de Fusiogas, que
+ * tienen las dos marcas. `usuales`: los que se ven primero; el resto va en "más diámetros".
+ */
+export const SISTEMAS: Record<SistemaCanio, { diametros: string[]; usuales: string[]; texto: string }> = {
+  Sigas: { diametros: PERDIDAS.Sigas.diametros, usuales: ['20 mm', '25 mm', '32 mm'], texto: 'Termofusión Sigas (Grupo Dema)' },
+  Fusiogas: { diametros: PERDIDAS.Fusiogas.diametros, usuales: ['20 mm', '25 mm', '32 mm'], texto: 'Termofusión Fusiogas (Industrias Saladillo)' },
+  Genérico: { diametros: PERDIDAS.Fusiogas.diametros, usuales: ['20 mm', '25 mm', '32 mm'], texto: 'Termofusión de otra marca' },
+  Epoxi: { diametros: ['1/2"', '3/4"', '1"', '1 1/4"', '1 1/2"', '2"'], usuales: ['1/2"', '3/4"', '1"'], texto: 'Caño epoxi con accesorios roscados' },
 }
 
-export const ACCESORIOS = ['Codo 90°', 'Codo 45°', 'Te', 'Cupla', 'Unión', 'Llave de paso', 'Transición a rosca']
+export const SISTEMAS_PRESUPUESTO = ['Sigas', 'Fusiogas', 'Genérico'] as const
+
+/** La te se separa en derivación y paso directo porque los manuales le dan pérdidas muy distintas; en el pedido suman como "Te". */
+export const ACCESORIOS = ['Codo 90°', 'Codo 45°', 'Te (derivación)', 'Te (paso)', 'Cupla', 'Unión', 'Llave de paso', 'Transición a rosca']
+export const ACCESORIO_PEDIDO: Record<string, string> = { 'Te (derivación)': 'Te', 'Te (paso)': 'Te' }
 
 export const TIPOS_TRABAJO: Record<TipoTrabajo, { label: string; corto: string; tramite: boolean }> = {
   instalacion: { label: 'Instalación nueva', corto: 'Instalación', tramite: true },
@@ -29,8 +38,10 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, { label: string; corto: string; 
   reparacion: { label: 'Reparación', corto: 'Reparación', tramite: false },
   service: { label: 'Service', corto: 'Service', tramite: false },
   artefacto: { label: 'Conexión o cambio de artefacto', corto: 'Artefacto', tramite: false },
-  terceros: { label: 'Intervención de terceros', corto: 'De terceros', tramite: false },
 }
+
+/** Chips visibles de "Qué se hizo" (fábrica + propios, por uso); el resto, en "Otro…". */
+export const MAX_TIPOS_VISIBLES = 8
 
 /** Rubros: por ahora solo gas; el resto queda planeado. */
 export const RUBROS_PROXIMOS = ['Electricidad', 'Agua', 'Cloacas']
@@ -128,16 +139,20 @@ export const MATERIALES: Material[] = [
 
 export const materialPorId = (id?: string) => MATERIALES.find((m) => m.id === id)
 
-/**
- * Mano de obra de referencia: lista del Círculo Argentino de Gasistas y Plomeros (AMBA), mayo/junio de 2026,
- * publicada por la prensa. Es de ejemplo: no es una lista de Córdoba. La prueba de hermeticidad es un número redondo inventado.
- */
-export const MANO_DE_OBRA = [
-  { desc: 'Boca de gas', unidad: 'u', precio: 301164 },
-  { desc: 'Metro de cañería canalizada', unidad: 'm', precio: 56461 },
-  { desc: 'Metro de cañería aérea engrampada', unidad: 'm', precio: 37647 },
-  { desc: 'Instalación de calefactor TB horizontal', unidad: 'u', precio: 128476 },
-  { desc: 'Instalación de termotanque', unidad: 'u', precio: 131763 },
-  { desc: 'Cambio de termocupla', unidad: 'u', precio: 56461 },
-  { desc: 'Prueba de hermeticidad', unidad: 'u', precio: 45000 },
-]
+export const GRUPOS_PRECIO: Record<GrupoPrecio, string> = {
+  mano: 'Mano de obra',
+  Sigas: 'Sigas',
+  Fusiogas: 'Fusiogas',
+  Genérico: 'Genérico',
+  artefactos: 'Artefactos e insumos',
+}
+
+export const CATEGORIA_PROPIA = 'Tus ítems'
+
+export const TIPOS_CREDENCIAL: Record<TipoCredencial, { label: string; texto: string }> = {
+  matricula: { label: 'Matrícula', texto: 'La de Ecogas, con categoría y vencimiento.' },
+  termofusion: { label: 'Certificado de termofusión', texto: 'La tarjeta del curso de cada marca (Sigas, Fusiogas). Se presenta con el DNI y la matrícula.' },
+  titulo: { label: 'Título o curso', texto: 'Técnico, ingeniero, el curso de gasista.' },
+  dni: { label: 'DNI', texto: 'Opcional. Es un dato sensible: guardalo solo si lo vas a presentar.' },
+  otro: { label: 'Otro', texto: 'Cualquier otro papel que te pidan.' },
+}

@@ -58,24 +58,22 @@ export function DemoTag({ className, children = 'DEMO' }: { className?: string; 
   return <span className={cn('rounded-md bg-warn-soft px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider text-warn', className)}>{children}</span>
 }
 
-/** Isotipo: un codo de cañería amarillo sobre grafito. */
+/** Isotipo provisorio (v05, "V romana"): un caño amarillo que entra, baja en V y sale, sobre grafito. */
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn('size-9 shrink-0', className)} aria-hidden>
       <rect width="64" height="64" rx="14" fill="#1f1d1a" />
-      <path d="M18 14v22a10 10 0 0 0 10 10h22" fill="none" stroke="#f2b705" strokeWidth="9" strokeLinecap="round" />
-      <circle cx="18" cy="14" r="5.5" fill="#fffdf8" />
-      <circle cx="50" cy="46" r="5.5" fill="#fffdf8" />
+      <path d="M11.5 22L16.57 22A3.5 3.5 0 0 1 19.85 24.3L24.97 38.1A7.5 7.5 0 0 0 39.03 38.1L44.15 24.3A3.5 3.5 0 0 1 47.43 22L52.5 22" fill="none" stroke="#f2b705" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
 export function Wordmark({ className, white, compact }: { className?: string; white?: boolean; compact?: boolean }) {
   return (
-    <span className={cn('inline-flex items-center gap-2.5', className)} aria-label="Bitácora">
+    <span className={cn('inline-flex items-center gap-2.5', className)} aria-label="Vitruvio">
       <Logo className={compact ? 'size-8' : 'size-10'} />
       <span className={cn('flex flex-col leading-none', white ? 'text-white' : 'text-grafito')}>
-        <span className={cn('font-display', compact ? 'text-[20px]' : 'text-[24px]')}>Bitácora</span>
+        <span className={cn('font-display', compact ? 'text-[20px]' : 'text-[24px]')}>Vitruvio</span>
         <span className={cn('mt-1 font-semibold tracking-[0.2em] whitespace-nowrap uppercase', compact ? 'text-[8.5px]' : 'text-[9.5px]', white ? 'text-white/70' : 'text-muted')}>Gas · vivienda por vivienda</span>
       </span>
     </span>

@@ -13,7 +13,8 @@ import { Vivienda } from '@/screens/app/Vivienda'
 import { NuevaVivienda } from '@/screens/app/NuevaVivienda'
 import { Trabajo } from '@/screens/app/Trabajo'
 import { NuevoTrabajo } from '@/screens/app/NuevoTrabajo'
-import { Presupuesto, Presupuestos } from '@/screens/app/Presupuestos'
+import { NuevoPresupuesto, Presupuesto, Presupuestos } from '@/screens/app/Presupuestos'
+import { Precios } from '@/screens/app/Precios'
 import { Perfil } from '@/screens/app/Perfil'
 import { Escritorio } from '@/screens/escritorio/Escritorio'
 import { PerfilPublico } from '@/screens/PerfilPublico'
@@ -62,7 +63,9 @@ const router = createBrowserRouter([
       { path: 'vivienda/:id', element: <Vivienda /> },
       { path: 'trabajo/:id', element: <Trabajo /> },
       { path: 'nuevo', element: <NuevoTrabajo /> },
+      { path: 'presupuesto/nuevo', element: <NuevoPresupuesto /> },
       { path: 'presupuesto/:id', element: <Presupuesto /> },
+      { path: 'precios', element: <Precios /> },
       { path: 'calculadora', element: <Calculadora /> },
       { path: 'avisos', element: <Avisos /> },
     ],

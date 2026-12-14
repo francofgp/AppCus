@@ -99,7 +99,7 @@ export function DemoBar({ floating }: { floating?: boolean }) {
       <div className="flex h-11 items-center gap-4 px-4">
         <span className="flex items-center gap-2 text-[12px] font-semibold text-white/70">
           <span className="rounded-md bg-gas px-1.5 py-0.5 text-[10px] font-extrabold tracking-[0.16em] text-grafito">PROTOTIPO</span>
-          <span className="hidden xl:inline">Bitácora · para Cuscus · datos inventados</span>
+          <span className="hidden xl:inline">Vitruvio · para Cuscus · datos inventados</span>
         </span>
         <nav className="mx-auto flex items-center gap-0.5" aria-label="Vistas de la demo">
           {VISTAS.map(({ to, icon: Icon, label }) => (

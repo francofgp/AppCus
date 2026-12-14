@@ -45,7 +45,7 @@ export function descargarPedidoPng(c: Calculo, gasista: string) {
   ctx.textAlign = 'left'
   ctx.font = font(500, 18)
   ctx.fillStyle = '#69625a'
-  ctx.fillText('Hecho con Bitácora (prototipo). Cálculo de ejemplo.', 48, H - 40)
+  ctx.fillText('Hecho con Vitruvio (prototipo). Cálculo de ejemplo.', 48, H - 40)
   const a = document.createElement('a')
   a.href = canvas.toDataURL('image/png')
   a.download = `pedido-${c.id}.png`

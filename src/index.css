@@ -7,7 +7,7 @@
 @custom-variant tiny (@media (max-height: 740px));
 
 /*
-  Bitácora: grafito cálido + el amarillo de la cañería de gas como único acento.
+  Vitruvio: grafito cálido + el amarillo de la cañería de gas como único acento.
   El amarillo nunca lleva texto blanco encima: sobre amarillo va grafito.
   El rojo `plano` es solo para dibujar la cañería en el plano (convención de los planos de gas).
 */
@@ -45,6 +45,11 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0.35; }
   }
+}
+
+/* Los buscadores tienen su propia X para borrar. */
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
 }
 
 html,

@@ -4,7 +4,7 @@ import { ESTADOS_PRESUPUESTO } from '@/data/catalogo'
 import { fmtRelativa } from '@/lib/dates'
 import { formatARS } from '@/lib/utils'
 import { useDemo } from '@/state/store'
-import { avisos, direccionCompleta, persona, totalPresupuesto, vivienda } from '@/state/selectors'
+import { avisos, clienteDe, direccionCompleta, presupuestosVigentes, totalesPresupuesto, vivienda } from '@/state/selectors'
 import { YO } from '@/data/seed'
 import { SignalChip } from '@/components/app/layout'
 import { PendienteBadge, TipoIcon, TramiteResumen } from '@/components/bitacora/common'
@@ -15,7 +15,7 @@ export function Inicio() {
   const s = useDemo((st) => st)
   const enCurso = s.trabajos.filter((t) => t.estado === 'en_curso')
   const recientes = [...s.trabajos].filter((t) => t.hizo.quien === 'yo' && t.estado === 'terminado').sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 4)
-  const sinRespuesta = s.presupuestos.filter((p) => p.estado === 'enviado')
+  const sinRespuesta = presupuestosVigentes(s).filter((p) => p.estado === 'enviado')
   const nAvisos = avisos(s).length
 
   return (
@@ -123,11 +123,11 @@ export function Inicio() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-bold">{p.titulo}</p>
                   <p className="text-[12.5px] text-muted">
-                    {persona(s, p.clienteId)?.nombre} · enviado {fmtRelativa(p.fecha)}
+                    {clienteDe(s, p)} · enviado {fmtRelativa(p.fecha)}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[14px] font-bold tabular">{formatARS(totalPresupuesto(p.items))}</p>
+                  <p className="text-[14px] font-bold tabular">{formatARS(totalesPresupuesto(p).total)}</p>
                   <Badge tone="info">{ESTADOS_PRESUPUESTO[p.estado]}</Badge>
                 </div>
               </Card>

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { Navigate, useParams, useSearchParams } from 'react-router'
 import { Printer } from 'lucide-react'
-import { RESPALDOS, ROLES, TIPOS_TRABAJO, TIPOS_VIVIENDA } from '@/data/catalogo'
+import { RESPALDOS, ROLES, SISTEMAS, TIPOS_VIVIENDA } from '@/data/catalogo'
 import { ARTEFACTOS, YO } from '@/data/seed'
 import { addDays, fmtFecha, fmtFechaLarga, today } from '@/lib/dates'
 import { formatARS, formatNumber } from '@/lib/utils'
 import { useDemo } from '@/state/store'
-import { direccionCompleta, legajo, persona, totalesCalculo, totalPresupuesto, trabajosDe, vinculosDe, vivienda } from '@/state/selectors'
+import { clienteDe, direccionCompleta, infoTipo, legajo, lugarDe, persona, totalesCalculo, totalesPresupuesto, trabajosDe, vinculosDe, vivienda } from '@/state/selectors'
 import { matriculaTexto, quienHizo, tipoLabel } from '@/lib/textos'
 import { Logo } from '@/components/ui/primitives'
 
@@ -21,7 +21,7 @@ function Hoja({ children, titulo }: { children: ReactNode; titulo: string }) {
       </div>
       <article aria-label={titulo} className="mx-auto max-w-[210mm] bg-white px-[16mm] py-[14mm] text-[12.5px] leading-relaxed text-grafito shadow-xl print:shadow-none">
         {children}
-        <p className="mt-10 border-t border-line pt-3 text-[10.5px] text-muted">Generado con Bitácora el {fmtFechaLarga(today())}. Prototipo: todos los datos son de ejemplo.</p>
+        <p className="mt-10 border-t border-line pt-3 text-[10.5px] text-muted">Generado con Vitruvio el {fmtFechaLarga(today())}. Prototipo: todos los datos son de ejemplo.</p>
       </article>
     </div>
   )
@@ -46,16 +46,19 @@ function Encabezado({ titulo, sub }: { titulo: string; sub: string }) {
   )
 }
 
+/** `?materiales=1`: solo la lista de materiales, sin precios, para que el cliente los compre donde quiera. */
 export function ImprimirPresupuesto() {
   const { id = '' } = useParams()
+  const [params] = useSearchParams()
+  const soloMateriales = params.get('materiales') === '1'
   const s = useDemo((st) => st)
   const p = s.presupuestos.find((x) => x.id === id)
   if (!p) return <Navigate to="/" replace />
-  const v = vivienda(s, p.viviendaId)!
-  const cliente = persona(s, p.clienteId)
   const t = s.trabajos.find((x) => x.id === p.trabajoId)
   const firmante = persona(s, t?.firmanteId)
-  const grupo = (tipo: 'mano' | 'material', titulo: string) => {
+  const tot = totalesPresupuesto(p)
+  const numero = `N° ${p.numero}${p.revision > 1 ? ` (rev. ${p.revision})` : ''}`
+  const grupo = (tipo: 'mano' | 'material', titulo: string, conPrecio: boolean) => {
     const items = p.items.filter((i) => i.tipo === tipo)
     if (!items.length) return null
     return (
@@ -71,24 +74,25 @@ export function ImprimirPresupuesto() {
             <td className="py-1.5 text-right tabular">
               {it.cant} {it.unidad}
             </td>
-            <td className="py-1.5 text-right tabular">{formatARS(it.precio)}</td>
-            <td className="py-1.5 text-right font-semibold tabular">{formatARS(it.cant * it.precio)}</td>
+            <td className="py-1.5 text-right tabular">{conPrecio && formatARS(it.precio)}</td>
+            <td className="py-1.5 text-right font-semibold tabular">{conPrecio && formatARS(it.cant * it.precio)}</td>
           </tr>
         ))}
       </>
     )
   }
+  const titulo = soloMateriales ? `Materiales · presupuesto ${numero}` : `Presupuesto ${numero}`
   return (
-    <Hoja titulo={`Presupuesto N° ${p.numero}`}>
-      <Encabezado titulo={`Presupuesto N° ${p.numero}`} sub={`${fmtFecha(p.fecha)} · válido hasta ${fmtFecha(addDays(p.fecha, p.validezDias))}`} />
+    <Hoja titulo={titulo}>
+      <Encabezado titulo={soloMateriales ? 'Lista de materiales' : `Presupuesto ${numero}`} sub={soloMateriales ? `Para el presupuesto ${numero} · ${fmtFecha(p.fecha)}` : `${fmtFecha(p.fecha)} · válido hasta ${fmtFecha(addDays(p.fecha, p.validezDias))}`} />
       <section className="mt-5 grid grid-cols-2 gap-4">
         <div>
           <p className="text-[11px] font-extrabold tracking-[0.1em] text-muted uppercase">Cliente</p>
-          <p className="font-semibold">{cliente?.nombre}</p>
+          <p className="font-semibold">{clienteDe(s, p)}</p>
         </div>
         <div>
           <p className="text-[11px] font-extrabold tracking-[0.1em] text-muted uppercase">Dirección</p>
-          <p className="font-semibold">{direccionCompleta(v)}</p>
+          <p className="font-semibold">{lugarDe(s, p)}</p>
         </div>
       </section>
       <h1 className="mt-5 text-[16px] font-extrabold">{p.titulo}</h1>
@@ -97,27 +101,49 @@ export function ImprimirPresupuesto() {
           <tr className="border-b-2 border-grafito text-left text-[11px] tracking-[0.06em] uppercase">
             <th className="py-1.5 font-extrabold">Ítem</th>
             <th className="py-1.5 text-right font-extrabold">Cant.</th>
-            <th className="py-1.5 text-right font-extrabold">Unitario</th>
-            <th className="py-1.5 text-right font-extrabold">Subtotal</th>
+            <th className="py-1.5 text-right font-extrabold">{!soloMateriales && 'Unitario'}</th>
+            <th className="py-1.5 text-right font-extrabold">{!soloMateriales && 'Subtotal'}</th>
           </tr>
         </thead>
         <tbody>
-          {grupo('mano', 'Mano de obra')}
-          {grupo('material', 'Materiales')}
+          {!soloMateriales && grupo('mano', 'Mano de obra', true)}
+          {grupo('material', soloMateriales ? `Materiales · ${p.sistema}` : p.clienteCompraMateriales ? 'Materiales (los compra el cliente)' : `Materiales · ${p.sistema}`, !soloMateriales && !p.clienteCompraMateriales)}
         </tbody>
-        <tfoot>
-          <tr>
-            <td colSpan={3} className="pt-4 text-right text-[14px] font-bold">
-              Total
-            </td>
-            <td className="pt-4 text-right text-[16px] font-extrabold tabular">{formatARS(totalPresupuesto(p.items))}</td>
-          </tr>
-        </tfoot>
+        {!soloMateriales && (
+          <tfoot>
+            <tr>
+              <td colSpan={3} className="pt-4 text-right">Mano de obra</td>
+              <td className="pt-4 text-right tabular">{formatARS(tot.mano)}</td>
+            </tr>
+            <tr>
+              <td colSpan={3} className="text-right">Materiales</td>
+              <td className="text-right tabular">{p.clienteCompraMateriales ? 'a cargo del cliente' : formatARS(tot.materiales)}</td>
+            </tr>
+            {p.descuento && (
+              <tr>
+                <td colSpan={3} className="text-right">Descuento{p.descuento.modo === '%' ? ` (${p.descuento.valor} %)` : ''}</td>
+                <td className="text-right tabular">− {formatARS(tot.descuento)}</td>
+              </tr>
+            )}
+            <tr>
+              <td colSpan={3} className="pt-2 text-right text-[14px] font-bold">
+                Total
+              </td>
+              <td className="pt-2 text-right text-[16px] font-extrabold tabular">{formatARS(tot.total)}</td>
+            </tr>
+          </tfoot>
+        )}
       </table>
       <ul className="mt-6 list-disc space-y-1 pl-5 text-[11.5px] text-muted">
-        <li>Validez: {p.validezDias} días desde la fecha.</li>
-        {firmante && <li>El trámite ante Ecogas lo firma {firmante.nombre} ({matriculaTexto(firmante)}).</li>}
-        <li>Precios de ejemplo (mano de obra: lista del Círculo Argentino de Gasistas y Plomeros, AMBA, junio de 2026).</li>
+        {soloMateriales ? (
+          <li>Lista para pedir cotización en el corralón o la tienda que prefieras. Accesorios {SISTEMAS[p.sistema].texto.toLowerCase()}.</li>
+        ) : (
+          <>
+            <li>Validez: {p.validezDias} días desde la fecha.</li>
+            {firmante && <li>El trámite ante Ecogas lo firma {firmante.nombre} ({matriculaTexto(firmante)}).</li>}
+            <li>Precios de referencia de ejemplo (diciembre de 2026).</li>
+          </>
+        )}
       </ul>
     </Hoja>
   )
@@ -193,7 +219,7 @@ export function ImprimirVivienda() {
           <p className="text-[11px] font-extrabold tracking-[0.1em] uppercase">En el legajo de Ecogas</p>
           {aprobados.map((a) => (
             <p key={a.trabajo.id}>
-              <b>{a.paso.numero}</b> del {fmtFecha(a.paso.fecha ?? a.trabajo.fecha)} ({TIPOS_TRABAJO[a.trabajo.tipo].corto.toLowerCase()}). Firmó {a.firmante?.nombre} ({matriculaTexto(a.firmante)})
+              <b>{a.paso.numero}</b> del {fmtFecha(a.paso.fecha ?? a.trabajo.fecha)} ({infoTipo(a.trabajo.tipo).corto.toLowerCase()}). Firmó {a.firmante?.nombre} ({matriculaTexto(a.firmante)})
               {a.duenoEntonces && `, para ${a.duenoEntonces.nombre}, el dueño de entonces`}.
             </p>
           ))}

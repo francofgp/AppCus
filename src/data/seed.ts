@@ -1,5 +1,5 @@
 import { addDays, today } from '@/lib/dates'
-import type { Acceso, Anomalia, Artefacto, Calculo, EventoCatastro, Foto, Persona, Presupuesto, Solicitud, Trabajo, Ventilacion, Vinculo, Vivienda } from './types'
+import type { Acceso, Anomalia, Artefacto, Calculo, Credencial, EventoCatastro, Foto, Persona, Presupuesto, Solicitud, Trabajo, Ventilacion, Vinculo, Vivienda } from './types'
 
 /**
  * Datos de ejemplo. Todo es ficticio: personas, direcciones (calles reales con números inventados),
@@ -43,6 +43,7 @@ export const VIVIENDAS: Vivienda[] = [
     cuentaEcogas: '0012-4471-09',
     medidor: { numero: '0-482113', ubicacion: 'Gabinete sobre la línea municipal, a la izquierda del portón' },
     plano: 'mendoza',
+    ambientes: ['Baño patio'],
   },
   {
     id: 'v-sarmiento',
@@ -150,13 +151,13 @@ export function seedCalculos(hoy = today()): Calculo[] {
       trabajoId: 't-m5',
       sistema: 'Sigas',
       fecha: addDays(hoy, -13),
-      tramos: [{ letra: 'E', largo: 7, diametro: '20 mm', accesorios: { 'Codo 90°': 4, Te: 1, 'Transición a rosca': 1, 'Llave de paso': 1 } }],
+      tramos: [{ letra: 'E', largo: 7, diametro: '20 mm', accesorios: { 'Codo 90°': 4, 'Te (derivación)': 1, 'Transición a rosca': 1, 'Llave de paso': 1 } }],
     },
   ]
 }
 
 export function seedTrabajos(hoy = today()): Trabajo[] {
-  return [
+  const lista: (Omit<Trabajo, 'ambientes' | 'presupuestoIds'> & Partial<Pick<Trabajo, 'ambientes' | 'presupuestoIds'>>)[] = [
     {
       id: 't-m1',
       viviendaId: 'v-mendoza',
@@ -185,14 +186,14 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
     {
       id: 't-m2',
       viviendaId: 'v-mendoza',
-      tipo: 'terceros',
+      tipo: 'artefacto',
       titulo: 'Cambiaron el calefón por un termotanque',
       descripcion: 'Lo encontré en el service de 2024: el termotanque tiene etiqueta de 2019 y no figura en el plano de 2016. La conexión está bien hecha, con flexible aprobado.',
       fecha: '2019-06-01',
       estado: 'terminado',
       hizo: { quien: 'desconocido' },
       respaldo: 'memoria',
-      ambiente: 'Lavadero',
+      ambientes: ['Lavadero'],
       materiales: [],
       publico: false,
     },
@@ -208,7 +209,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       hizo: { quien: 'otro', nombre: 'Héctor Ramírez' },
       firmanteId: 'p-ramirez',
       respaldo: 'ecogas',
-      ambiente: 'Cocina',
+      ambientes: ['Cocina'],
       tramite: [{ id: 'final', estado: 'aprobado', numero: 'CTT 2106-1188', fecha: '2021-06-15' }],
       materiales: [{ materialId: 'epoxi-codo-12', desc: 'Codo epoxi 1/2"', cant: 1, unidad: 'u' }],
       prueba: { presion: '0,2 kg/cm²', minutos: 15, resultado: 'ok', fecha: '2021-06-14' },
@@ -224,7 +225,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       estado: 'terminado',
       hizo: { quien: 'yo' },
       respaldo: 'documentos',
-      ambiente: 'Living',
+      ambientes: ['Living'],
       materiales: [],
       publico: true,
     },
@@ -239,7 +240,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       hizo: { quien: 'yo' },
       firmanteId: 'p-peralta',
       respaldo: 'ecogas',
-      ambiente: 'Dormitorio 1',
+      ambientes: ['Dormitorio 1'],
       tramite: [
         { id: 'pig', estado: 'aprobado', numero: 'PIG 2611-0932', fecha: addDays(hoy, -8) },
         { id: 'parcial', estado: 'pendiente' },
@@ -249,7 +250,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
         { materialId: 'sigas-20', desc: 'Caño Sigas 20 mm', cant: 7, unidad: 'm' },
         { materialId: 'sigas-te-20', desc: 'Te Sigas 20 mm', cant: 1, unidad: 'u' },
       ],
-      presupuestoId: 'pr-1',
+      presupuestoIds: ['pr-1'],
       publico: false,
     },
     {
@@ -262,7 +263,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       estado: 'terminado',
       hizo: { quien: 'yo' },
       respaldo: 'memoria',
-      ambiente: 'Cocina',
+      ambientes: ['Cocina'],
       materiales: [{ materialId: 'flexible-12', desc: 'Conector flexible para gas 1/2"', cant: 1, unidad: 'u' }],
       publico: false,
     },
@@ -276,7 +277,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       estado: 'terminado',
       hizo: { quien: 'yo' },
       respaldo: 'documentos',
-      ambiente: 'Lavadero',
+      ambientes: ['Lavadero'],
       materiales: [{ materialId: 'termocupla', desc: 'Termocupla universal', cant: 1, unidad: 'u' }],
       publico: true,
     },
@@ -323,7 +324,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       estado: 'terminado',
       hizo: { quien: 'otro', nombre: 'Carlos (sin apellido)' },
       respaldo: 'memoria',
-      ambiente: 'Cocina',
+      ambientes: ['Cocina'],
       materiales: [],
       publico: false,
     },
@@ -337,7 +338,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       estado: 'terminado',
       hizo: { quien: 'yo' },
       respaldo: 'documentos',
-      ambiente: 'Living',
+      ambientes: ['Living'],
       materiales: [],
       publico: true,
     },
@@ -372,7 +373,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       estado: 'terminado',
       hizo: { quien: 'yo' },
       respaldo: 'documentos',
-      ambiente: 'Cocina',
+      ambientes: ['Cocina'],
       materiales: [{ materialId: 'llave-12', desc: 'Llave de paso para gas 1/2"', cant: 1, unidad: 'u' }],
       publico: true,
     },
@@ -399,7 +400,7 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       estado: 'terminado',
       hizo: { quien: 'yo' },
       respaldo: 'documentos',
-      ambiente: 'Cocina',
+      ambientes: ['Cocina'],
       materiales: [
         { materialId: 'flexible-12', desc: 'Conector flexible para gas 1/2"', cant: 1, unidad: 'u' },
         { materialId: 'llave-12', desc: 'Llave de paso para gas 1/2"', cant: 1, unidad: 'u' },
@@ -416,11 +417,12 @@ export function seedTrabajos(hoy = today()): Trabajo[] {
       estado: 'terminado',
       hizo: { quien: 'yo' },
       respaldo: 'memoria',
-      ambiente: 'Baño',
+      ambientes: ['Baño'],
       materiales: [],
       publico: false,
     },
   ]
+  return lista.map((t) => ({ ambientes: [], presupuestoIds: [], ...t }))
 }
 
 export function seedFotos(hoy = today()): Foto[] {
@@ -463,38 +465,76 @@ export function seedPresupuestos(hoy = today()): Presupuesto[] {
     {
       id: 'pr-1',
       numero: 14,
+      revision: 1,
       viviendaId: 'v-mendoza',
       trabajoId: 't-m5',
       clienteId: 'p-gimenez',
+      tipo: 'ampliacion',
+      sistema: 'Sigas',
       titulo: 'Boca nueva para calefactor TB en el dormitorio',
       fecha: addDays(hoy, -20),
       validezDias: 15,
       estado: 'aceptado',
+      historial: [
+        { estado: 'enviado', fecha: addDays(hoy, -20) },
+        { estado: 'aceptado', fecha: addDays(hoy, -17) },
+      ],
+      clienteCompraMateriales: false,
       items: [
-        { desc: 'Boca de gas', cant: 1, unidad: 'u', precio: 301164, tipo: 'mano' },
-        { desc: 'Metro de cañería canalizada', cant: 7, unidad: 'm', precio: 56461, tipo: 'mano' },
-        { desc: 'Instalación de calefactor TB horizontal', cant: 1, unidad: 'u', precio: 128476, tipo: 'mano' },
-        { desc: 'Caño Sigas 20 mm', cant: 7, unidad: 'm', precio: 6800, tipo: 'material' },
-        { desc: 'Codo 90° Sigas 20 mm', cant: 4, unidad: 'u', precio: 2900, tipo: 'material' },
-        { desc: 'Te Sigas 20 mm', cant: 1, unidad: 'u', precio: 3600, tipo: 'material' },
-        { desc: 'Transición Sigas 20 mm × 1/2" rosca hembra', cant: 1, unidad: 'u', precio: 8900, tipo: 'material' },
-        { desc: 'Llave de paso para gas 1/2"', cant: 1, unidad: 'u', precio: 14500, tipo: 'material' },
+        { ref: 'mo-instalacion-de-gas-con-caneria-fusion-por-boca', desc: 'Instalación de gas con cañería fusión, por boca', cant: 1, unidad: 'boca', precio: 240931, tipo: 'mano' },
+        { ref: 'mo-instalacion-de-calefactor-tbu-hasta-6-m', desc: 'Instalación de calefactor TBU (hasta 6 m)', cant: 1, unidad: 'u', precio: 201116, tipo: 'mano' },
+        { ref: 'sigas-cano-20-mm', desc: 'Caño Sigas 20 mm', cant: 7, unidad: 'm', precio: 4600, tipo: 'material' },
+        { ref: 'sigas-codo-90-hembra-hembra-20-mm', desc: 'Codo 90° (hembra-hembra) Sigas 20 mm', cant: 4, unidad: 'u', precio: 3700, tipo: 'material' },
+        { ref: 'sigas-te-normal-20-mm', desc: 'Te normal Sigas 20 mm', cant: 1, unidad: 'u', precio: 6800, tipo: 'material' },
+        { ref: 'sigas-transicion-hembra-rosca-hembra-20-mm-1-2', desc: 'Transición hembra (rosca hembra) Sigas 20 mm × 1/2"', cant: 1, unidad: 'u', precio: 7200, tipo: 'material' },
+        { ref: 'sigas-valvula-llave-de-paso-esferica-20-mm', desc: 'Válvula / llave de paso esférica Sigas 20 mm', cant: 1, unidad: 'u', precio: 29900, tipo: 'material' },
       ],
     },
     {
       id: 'pr-2',
       numero: 15,
+      revision: 1,
       viviendaId: 'v-entrerios',
       clienteId: 'p-sosa',
+      tipo: 'artefacto',
+      sistema: 'Fusiogas',
       titulo: 'Cambio de calefón por termotanque',
       fecha: addDays(hoy, -6),
       validezDias: 15,
       estado: 'enviado',
+      historial: [{ estado: 'enviado', fecha: addDays(hoy, -6) }],
+      clienteCompraMateriales: false,
       items: [
-        { desc: 'Instalación de termotanque', cant: 1, unidad: 'u', precio: 131763, tipo: 'mano' },
-        { desc: 'Conector flexible para gas 1/2"', cant: 1, unidad: 'u', precio: 12800, tipo: 'material' },
-        { desc: 'Rejilla de ventilación 15 × 15', cant: 2, unidad: 'u', precio: 5200, tipo: 'material' },
+        { ref: 'mo-cambio-de-termotanque-con-modificacion-de-ventilacion', desc: 'Cambio de termotanque con modificación de ventilación', cant: 1, unidad: 'u', precio: 182851, tipo: 'mano' },
+        { ref: 'ins-flexible-conector-para-gas-1-2', desc: 'Flexible / conector para gas 1/2"', cant: 1, unidad: 'u', precio: 17000, tipo: 'material' },
+        { ref: 'ins-rejilla-reja-de-ventilacion', desc: 'Rejilla / reja de ventilación', cant: 2, unidad: 'u', precio: 2400, tipo: 'material' },
+      ],
+    },
+    {
+      id: 'pr-3',
+      numero: 16,
+      revision: 1,
+      clienteSuelto: { nombre: 'Carla Benítez', telefono: '353 499-0000', direccion: 'Lisandro de la Torre 900 (ejemplo)' },
+      tipo: 'service',
+      sistema: 'Fusiogas',
+      titulo: 'Service de calefactores antes del invierno',
+      fecha: addDays(hoy, -1),
+      validezDias: 15,
+      estado: 'borrador',
+      historial: [],
+      clienteCompraMateriales: true,
+      descuento: { modo: '%', valor: 10 },
+      items: [
+        { ref: 'mo-visita-tecnica-hasta-15-km', desc: 'Visita técnica hasta 15 km', cant: 1, unidad: 'u', precio: 115858, tipo: 'mano' },
+        { ref: 'mo-cambio-de-termocupla-de-calefactor-tb', desc: 'Cambio de termocupla de calefactor TB', cant: 2, unidad: 'u', precio: 101977, tipo: 'mano' },
+        { ref: 'ins-termocupla-universal', desc: 'Termocupla universal', cant: 2, unidad: 'u', precio: 6524, tipo: 'material' },
       ],
     },
   ]
 }
+
+/** Credenciales de ejemplo. La matrícula aparece sola en el modo "Con matrícula (2027)". */
+export const CREDENCIALES: Credencial[] = [
+  { id: 'cr-curso', tipo: 'titulo', nombre: 'Curso de gasista matriculado', emisor: 'Instituto de ejemplo, Villa María', numero: 'Cert. 0000 (ejemplo)' },
+  { id: 'cr-fusiogas', tipo: 'termofusion', sistema: 'Fusiogas', nombre: 'Termofusión Fusiogas', emisor: 'Industrias Saladillo', numero: 'N° 00000 (ejemplo)' },
+]

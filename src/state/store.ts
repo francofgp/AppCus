@@ -1,6 +1,6 @@
 import { useRef, useSyncExternalStore } from 'react'
-import { CATASTRO, PERSONAS, VINCULOS, VIVIENDAS, seedAccesos, seedAnomalias, seedCalculos, seedFotos, seedPresupuestos, seedSolicitudes, seedTrabajos } from '@/data/seed'
-import type { Acceso, Anomalia, Calculo, EventoCatastro, Foto, Persona, Presupuesto, Solicitud, Trabajo, Vinculo, Vivienda } from '@/data/types'
+import { CATASTRO, CREDENCIALES, PERSONAS, VINCULOS, VIVIENDAS, seedAccesos, seedAnomalias, seedCalculos, seedFotos, seedPresupuestos, seedSolicitudes, seedTrabajos } from '@/data/seed'
+import type { Acceso, Anomalia, Archivo, Calculo, Credencial, EventoCatastro, Foto, ItemPropio, Persona, Presupuesto, Solicitud, TipoPropio, Trabajo, Vinculo, Vivienda } from '@/data/types'
 import { today } from '@/lib/dates'
 
 /**
@@ -29,11 +29,17 @@ export type DemoState = {
   vinculos: Vinculo[]
   trabajos: Trabajo[]
   fotos: Foto[]
+  archivos: Archivo[]
   presupuestos: Presupuesto[]
+  /** Lo que es de la cuenta del gasista: tipos de trabajo, precios e ítems propios, credenciales. */
+  tiposPropios: TipoPropio[]
+  preciosPropios: Record<string, number>
+  itemsPropios: ItemPropio[]
+  credenciales: Credencial[]
 }
 
 const KEY = 'bitacora-demo'
-const VERSION = 3
+const VERSION = 4
 
 export function initialState(): DemoState {
   const hoy = today()
@@ -55,7 +61,12 @@ export function initialState(): DemoState {
     vinculos: VINCULOS,
     trabajos: seedTrabajos(hoy),
     fotos: seedFotos(hoy),
+    archivos: [],
     presupuestos: seedPresupuestos(hoy),
+    tiposPropios: [{ id: 'tp-revision', label: 'Revisión anual', tramite: false }],
+    preciosPropios: {},
+    itemsPropios: [],
+    credenciales: CREDENCIALES,
   }
 }
 

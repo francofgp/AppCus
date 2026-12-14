@@ -1,51 +1,50 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Navigate, NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { ChevronLeft, CloudUpload, Home, Plus, Receipt, SignalHigh, UserRound, WifiOff, Building2 } from 'lucide-react'
 import { setOffline } from '@/state/actions'
 import { useDemo } from '@/state/store'
 import { pendientes } from '@/state/selectors'
 import { cn } from '@/lib/utils'
 
+/** `en`: las rutas que cuentan como esa sección (la pestaña queda marcada también en el detalle). */
 const TABS = [
-  { to: '/app', icon: Home, label: 'Inicio', end: true },
-  { to: '/app/viviendas', icon: Building2, label: 'Viviendas' },
-  { to: '/app/nuevo', icon: Plus, label: 'Nuevo', aria: 'Nuevo trabajo', primary: true },
-  { to: '/app/presupuestos', icon: Receipt, label: 'Presupuestos' },
-  { to: '/app/perfil', icon: UserRound, label: 'Perfil' },
+  { to: '/app', icon: Home, label: 'Inicio', en: ['/app/avisos', '/app/calculadora'] },
+  { to: '/app/viviendas', icon: Building2, label: 'Viviendas', en: ['/app/vivienda', '/app/trabajo'] },
+  { to: '/app/nuevo', icon: Plus, label: 'Nuevo', aria: 'Nuevo trabajo', primary: true, en: [] },
+  { to: '/app/presupuestos', icon: Receipt, label: 'Presupuestos', en: ['/app/presupuesto'] },
+  { to: '/app/perfil', icon: UserRound, label: 'Perfil', en: ['/app/precios', '/app/fotos'] },
 ]
 
 export function TabBar() {
+  const { pathname } = useLocation()
   return (
     <nav aria-label="Secciones" className="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-surface/92 pb-[max(var(--sab,0px),8px)] backdrop-blur-xl">
       <ul className="grid grid-cols-5 items-end px-2 pt-1.5">
-        {TABS.map(({ to, icon: Icon, label, end, primary, aria }) => (
-          <li key={to} className="flex justify-center">
-            <NavLink
-              to={to}
-              end={end}
-              aria-label={aria}
-              className={({ isActive }) =>
-                cn('flex flex-col items-center gap-0.5 px-0.5 py-1 text-[10px] font-semibold whitespace-nowrap transition-colors min-[400px]:text-[10.5px]', isActive && !primary ? 'text-grafito' : 'text-muted')
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {primary ? (
-                    <span className="-mt-5 grid size-13 place-items-center rounded-2xl bg-gas text-grafito shadow-[0_10px_22px_-8px_rgb(199_148_0/0.9)] press-card">
-                      <Icon className="size-6" strokeWidth={2.6} />
-                    </span>
-                  ) : (
-                    <span className={cn('grid h-7 w-12 place-items-center rounded-full transition-colors', isActive && 'bg-gas-soft')}>
-                      <Icon className="size-[21px]" />
-                    </span>
-                  )}
-                  <span>{label}</span>
-                </>
-              )}
-            </NavLink>
-          </li>
-        ))}
+        {TABS.map(({ to, icon: Icon, label, en, primary, aria }) => {
+          const isActive = pathname === to || (to !== '/app' && pathname.startsWith(to)) || en.some((r) => pathname.startsWith(r))
+          return (
+            <li key={to} className="flex justify-center">
+              <Link
+                to={to}
+                aria-label={aria}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn('flex flex-col items-center gap-0.5 px-0.5 py-1 text-[10px] font-semibold whitespace-nowrap transition-colors min-[400px]:text-[10.5px]', isActive && !primary ? 'text-grafito' : 'text-muted')}
+              >
+                {primary ? (
+                  <span className="-mt-5 grid size-13 place-items-center rounded-2xl bg-gas text-grafito shadow-[0_10px_22px_-8px_rgb(199_148_0/0.9)] press-card">
+                    <Icon className="size-6" strokeWidth={2.6} />
+                  </span>
+                ) : (
+                  <span className={cn('grid h-7 w-12 place-items-center rounded-full transition-colors', isActive && 'bg-gas-soft')}>
+                    <Icon className="size-[21px]" />
+                  </span>
+                )}
+                <span>{label}</span>
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )
@@ -79,16 +78,20 @@ export function AppLayout() {
   )
 }
 
-/** Pantalla sin pestañas (detalle, formularios). */
-export function Screen({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * Pantalla de detalle. La barra de abajo queda siempre, para volver al inicio con un toque; solo la esconden los
+ * formularios de alta (`alta`), que tienen el botón de guardar abajo.
+ */
+export function Screen({ children, className, alta }: { children: ReactNode; className?: string; alta?: boolean }) {
   const style = useBannerStyle()
   return (
     <RequireEntered>
       <div className="relative flex h-full flex-col">
         <OfflineBanner />
-        <div style={style} className={cn('min-h-0 flex-1 overflow-y-auto pb-10 no-scrollbar', className)}>
+        <div style={style} className={cn('min-h-0 flex-1 overflow-y-auto no-scrollbar', alta ? 'pb-10' : 'pb-28', className)}>
           {children}
         </div>
+        {!alta && <TabBar />}
       </div>
     </RequireEntered>
   )
