@@ -4,6 +4,7 @@ import { ETAPAS, ubicacionFoto } from '@/data/catalogo'
 import type { Etapa, Foto } from '@/data/types'
 import { fmtFecha } from '@/lib/dates'
 import { cn } from '@/lib/utils'
+import { estadoFoto } from '@/lib/textos'
 import { borrarFoto, toggleFotoPublica } from '@/state/actions'
 import { useDemo } from '@/state/store'
 import { FotoArte } from '@/components/ui/FotoArte'
@@ -23,6 +24,7 @@ export function EtapaBadge({ etapa, className }: { etapa: Etapa; className?: str
 /** `publico`: lo ve un cliente en el perfil, sin la nota ni los controles. */
 export function FotoViewer({ fotoId, onClose, publico, soloLectura }: { fotoId: string | null; onClose: () => void; publico?: boolean; soloLectura?: boolean }) {
   const foto = useDemo((s) => s.fotos.find((f) => f.id === fotoId))
+  const syncing = useDemo((s) => s.syncing)
   const [last, setLast] = useState<Foto | undefined>(foto)
   if (foto && foto !== last) setLast(foto)
   const f = foto ?? last
@@ -42,7 +44,8 @@ export function FotoViewer({ fotoId, onClose, publico, soloLectura }: { fotoId: 
             <p className="mt-1 pl-5.5 text-[13px] text-muted">
               {fmtFecha(f.fecha)}
               {!publico && ` · ${f.hora} h`}
-              {f.pendiente && ' · se sube cuando vuelva la señal'}
+              {' · '}
+              {estadoFoto(f, syncing)}
             </p>
           </div>
           {!publico && !soloLectura && (
@@ -76,6 +79,7 @@ export function FotoViewer({ fotoId, onClose, publico, soloLectura }: { fotoId: 
 }
 
 export function FotoThumb({ foto, onClick, className }: { foto: Foto; onClick: () => void; className?: string }) {
+  const syncing = useDemo((s) => s.syncing)
   return (
     <button type="button" onClick={onClick} className={cn('group relative aspect-[4/3] cursor-pointer overflow-hidden rounded-xl bg-surface-2 press-card', className)}>
       <FotoArte foto={foto} decorativa />
@@ -86,9 +90,9 @@ export function FotoThumb({ foto, onClick, className }: { foto: Foto; onClick: (
         </span>
       )}
       {foto.pendiente && (
-        <span className="absolute bottom-1 left-1 grid size-5 place-items-center rounded-full bg-warn text-white" title="Sin subir">
-          <CloudUpload className="size-3" aria-hidden />
-          <span className="sr-only">, sin subir, </span>
+        <span className={cn('absolute bottom-1 left-1 grid size-5 place-items-center rounded-full text-white', syncing ? 'bg-info' : 'bg-warn')} title={estadoFoto(foto, syncing)}>
+          <CloudUpload className={cn('size-3', syncing && 'animate-blink')} aria-hidden />
+          <span className="sr-only">, {estadoFoto(foto, syncing)}, </span>
         </span>
       )}
       <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-grafito/70 to-transparent px-1.5 pt-4 pb-1 text-left text-[10.5px] font-semibold text-white">{foto.ambiente}</span>

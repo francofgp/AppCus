@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { AdjuntarCredencialesSheet, CredencialCard } from '@/components/bitacora/Credenciales'
+import { ArchivosTrabajo } from '@/components/bitacora/Archivos'
 import { AlertTriangle, ArrowLeft, Check, Copy, Download, Info } from 'lucide-react'
 import { ubicacionFoto } from '@/data/catalogo'
 import { ARTEFACTOS } from '@/data/seed'
@@ -6,7 +8,7 @@ import type { Foto, PasoId, Trabajo } from '@/data/types'
 import { cn, formatNumber, normalize } from '@/lib/utils'
 import { toast } from '@/state/actions'
 import { useDemo } from '@/state/store'
-import { conRol, direccionCompleta, persona, vinculosEn, vivienda } from '@/state/selectors'
+import { credencialesDe, conRol, direccionCompleta, persona, vinculosEn, vivienda } from '@/state/selectors'
 import { matriculaTexto } from '@/lib/textos'
 import { EtapaBadge, FotoThumb, FotoViewer } from '@/components/bitacora/Fotos'
 import { TramitePasos } from '@/components/bitacora/Tramite'
@@ -49,6 +51,8 @@ export function Carpeta({ trabajo, onBack }: { trabajo: Trabajo; onBack: () => v
   const [foto, setFoto] = useState<string | null>(null)
   const [paso, setPaso] = useState<PasoId | null>(null)
   const [highlight, setHighlight] = useState<Tramo>()
+  const [credOpen, setCredOpen] = useState(false)
+  const credenciales = credencialesDe(s).filter((c) => trabajo.credenciales?.includes(c.id))
   const firmante = persona(s, trabajo.firmanteId)
   const cliente = persona(s, conRol(vinculosEn(s.vinculos, v.id, trabajo.fecha), 'propietario')[0]?.personaId)
   const pig = trabajo.tramite?.find((p) => p.id === 'pig')
@@ -156,6 +160,27 @@ export function Carpeta({ trabajo, onBack }: { trabajo: Trabajo; onBack: () => v
             <h3 className="mb-3 text-[16px] font-bold">Trámite</h3>
             <TramitePasos trabajo={trabajo} onPaso={setPaso} />
           </Card>
+          <Card className="p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-[16px] font-bold">Credenciales</h3>
+              <button type="button" onClick={() => setCredOpen(true)} className="cursor-pointer text-[13px] font-bold text-grafito underline-offset-2 hover:underline">
+                {credenciales.length ? 'Cambiar' : 'Elegir'}
+              </button>
+            </div>
+            {credenciales.length ? (
+              <div className="grid grid-cols-2 gap-2">
+                {credenciales.map((c) => (
+                  <CredencialCard key={c.id} c={c} />
+                ))}
+              </div>
+            ) : (
+              <p className="text-[13px] text-muted">Matrícula, certificado de termofusión de la marca que se instaló y DNI. Se cargan una vez en el perfil.</p>
+            )}
+          </Card>
+          <Card className="p-4">
+            <h3 className="mb-3 text-[16px] font-bold">Archivos</h3>
+            <ArchivosTrabajo trabajoId={trabajo.id} />
+          </Card>
           <Card className="px-4 py-2">
             <h3 className="pt-2 text-[16px] font-bold">Datos para el formulario</h3>
             <p className="text-[12.5px] text-muted">Copialos y pegalos en la Autogestión de Ecogas.</p>
@@ -194,6 +219,7 @@ export function Carpeta({ trabajo, onBack }: { trabajo: Trabajo; onBack: () => v
       </div>
       <FotoViewer fotoId={foto} onClose={() => setFoto(null)} />
       <PasoSheet trabajoId={trabajo.id} paso={paso} onClose={() => setPaso(null)} />
+      <AdjuntarCredencialesSheet key={`${trabajo.id}-${credOpen}`} trabajo={trabajo} open={credOpen} onClose={() => setCredOpen(false)} />
     </div>
   )
 }

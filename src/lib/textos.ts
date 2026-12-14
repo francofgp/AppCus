@@ -8,6 +8,9 @@ export function quienHizo(t: Trabajo, yo = 'Cuscus') {
   return 'No se sabe'
 }
 
+/** En el celular (sin señal) → subiendo → en la nube. La foto nunca va a la galería. */
+export const estadoFoto = (f: { pendiente?: boolean }, syncing: boolean) => (!f.pendiente ? 'en la nube' : syncing ? 'subiendo…' : 'en el celular, se sube cuando vuelva la señal')
+
 export const tipoLabel = (t: Trabajo) => infoTipo(t.tipo).label
 
 /** Siempre devuelve texto: un firmante cargado a mano puede no tener matrícula. */

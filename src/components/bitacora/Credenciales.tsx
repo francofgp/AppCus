@@ -26,7 +26,10 @@ export function CredencialCard({ c, lado = 'frente', className }: { c: Credencia
         <div className="flex size-full flex-col justify-between p-4">
           <div className="flex items-start justify-between gap-2">
             <span className="text-[10px] font-extrabold tracking-[0.14em] text-gas uppercase">{TIPOS_CREDENCIAL[c.tipo].label}</span>
-            {c.tipo === 'matricula' ? <ShieldCheck className="size-5 text-gas" aria-hidden /> : <IdCard className="size-5 text-white/60" aria-hidden />}
+            <span className="flex items-center gap-1.5">
+              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white/60">SIN FOTO</span>
+              {c.tipo === 'matricula' ? <ShieldCheck className="size-5 text-gas" aria-hidden /> : <IdCard className="size-5 text-white/60" aria-hidden />}
+            </span>
           </div>
           <div>
             <p className="font-display text-[19px] leading-tight">{c.nombre}</p>
@@ -38,7 +41,6 @@ export function CredencialCard({ c, lado = 'frente', className }: { c: Credencia
           </div>
         </div>
       )}
-      {!foto && <span className="absolute right-3 bottom-[42%] rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white/60">SIN FOTO</span>}
     </div>
   )
 }
@@ -152,9 +154,9 @@ export function MisCredenciales() {
   const actual = lista.find((c) => c.id === abierta)
   return (
     <div className="flex flex-col gap-3">
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 no-scrollbar">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar">
         {lista.map((c) => (
-          <button key={c.id} type="button" onClick={() => setAbierta(c.id)} className="w-[78%] max-w-72 shrink-0 cursor-pointer snap-start text-left press-card" aria-label={`${TIPOS_CREDENCIAL[c.tipo].label}: ${c.nombre}`}>
+          <button key={c.id} type="button" onClick={() => setAbierta(c.id)} className="w-[78%] max-w-72 shrink-0 cursor-pointer snap-start text-left press-card">
             <CredencialCard c={c} />
           </button>
         ))}

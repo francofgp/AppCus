@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ArrowUpRight, Copy, LogOut, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Copy, FolderLock, LogOut, ShieldCheck, Tags } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { YO } from '@/data/seed'
 import { salir, setConMatricula, toast } from '@/state/actions'
@@ -8,6 +8,7 @@ import { useDemo } from '@/state/store'
 import { ScreenHeader } from '@/components/app/layout'
 import { matriculaTexto } from '@/lib/textos'
 import { Avatar, Badge, Card, SectionTitle } from '@/components/ui/primitives'
+import { MisCredenciales } from '@/components/bitacora/Credenciales'
 
 export function Perfil() {
   const s = useDemo((st) => st)
@@ -51,6 +52,27 @@ export function Perfil() {
               </button>
             ))}
           </div>
+        </div>
+
+        <section>
+          <SectionTitle>Mis credenciales</SectionTitle>
+          <MisCredenciales />
+        </section>
+
+        <div className="flex flex-col divide-y divide-line rounded-3xl border border-line bg-surface">
+          {[
+            { to: '/app/precios', icon: Tags, t: 'Mis precios', d: 'Mano de obra, materiales y artefactos' },
+            { to: '/app/fotos', icon: FolderLock, t: 'Fotos de Vitruvio', d: `${s.fotos.length} fotos, fuera de tu galería` },
+          ].map((x) => (
+            <Link key={x.to} to={x.to} className="flex items-center gap-3 px-4 py-3 press-row first:rounded-t-3xl last:rounded-b-3xl">
+              <x.icon className="size-5 shrink-0" aria-hidden />
+              <span className="flex-1">
+                <span className="block text-[14.5px] font-bold">{x.t}</span>
+                <span className="block text-[12.5px] text-muted">{x.d}</span>
+              </span>
+              <ChevronRight className="size-4 text-muted" aria-hidden />
+            </Link>
+          ))}
         </div>
 
         {s.conMatricula && (

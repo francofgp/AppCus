@@ -101,6 +101,7 @@ export function CamaraSheet({ trabajo, open, onClose }: { trabajo: Trabajo; open
             ))}
           </div>
         </div>
+        <p className="-mt-2 text-center text-[12px] text-muted">Queda en la carpeta de Vitruvio, no en tu galería.</p>
         <Field label="Etapa">
           <Chips label="Etapa" options={Object.values(ETAPAS)} value={etapa} onChange={setEtapa} />
         </Field>

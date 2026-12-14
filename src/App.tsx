@@ -15,6 +15,7 @@ import { Trabajo } from '@/screens/app/Trabajo'
 import { NuevoTrabajo } from '@/screens/app/NuevoTrabajo'
 import { NuevoPresupuesto, Presupuesto, Presupuestos } from '@/screens/app/Presupuestos'
 import { Precios } from '@/screens/app/Precios'
+import { Fotos } from '@/screens/app/Fotos'
 import { Perfil } from '@/screens/app/Perfil'
 import { Escritorio } from '@/screens/escritorio/Escritorio'
 import { PerfilPublico } from '@/screens/PerfilPublico'
@@ -66,6 +67,7 @@ const router = createBrowserRouter([
       { path: 'presupuesto/nuevo', element: <NuevoPresupuesto /> },
       { path: 'presupuesto/:id', element: <Presupuesto /> },
       { path: 'precios', element: <Precios /> },
+      { path: 'fotos', element: <Fotos /> },
       { path: 'calculadora', element: <Calculadora /> },
       { path: 'avisos', element: <Avisos /> },
     ],
